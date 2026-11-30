@@ -8662,11 +8662,10 @@
                             : (effRate > 0 ? Math.round((displayCash / effRate) * 10000) : 0);
                     }
                     const adenaTextPart = displayAdena > 0
-                        ? `${displayAdena.toLocaleString('ko-KR')} 아데나${effRate > 0 ? ` (1만당 ${effRate.toLocaleString('ko-KR')}원)` : ''}`
+                        ? `${displayAdena.toLocaleString('ko-KR')} 아데나`
                         : `아데나 시세 미설정`;
-                    const priceInfoStr = isFreeItem
-                        ? `무료`
-                        : `현금 ${displayCash.toLocaleString('ko-KR')}원 · ${adenaTextPart}`;
+                    const priceLine1 = `현금 ${displayCash.toLocaleString('ko-KR')}원 / ${adenaTextPart}`;
+                    const rateLine2 = effRate > 0 ? `*1만당 ${effRate.toLocaleString('ko-KR')}원*` : '';
 
                     const startLabel = stInfo.startTs > 0 ? formatKSTShortDT(stInfo.startTs) : '즉시';
                     const endLabel = stInfo.endTs > 0 ? formatKSTShortDT(stInfo.endTs) : '-';
@@ -8724,7 +8723,14 @@
                                     <div style="font-size: 17px; font-weight: 900; color: #ffffff;">${escapeHtml(item.name)}</div>
                                     <span style="font-size: 13px; font-weight: bold; color: #68d391; white-space: nowrap;">수량 ${totalQty}개</span>
                                 </div>
-                                <div style="font-size: 13px; color: #68d391; font-weight: bold; margin-bottom: 4px;">${isFreeItem ? '무료' : `<span style="color:#fbd38d;">당첨 시 차감 점수: ${itemScore}점</span> <span style="font-size:11px; color:#a0aec0; font-weight:normal;">(${escapeHtml(priceInfoStr)})</span>`}</div>
+                                <div style="margin-bottom: 6px;">
+                                    ${isFreeItem
+                                        ? `<div style="font-size: 13px; color: #68d391; font-weight: bold;">무료</div>`
+                                        : `<div style="font-size: 13px; color: #fbd38d; font-weight: bold;">당첨 시 차감 점수: ${itemScore}점</div>
+                                           <div style="font-size: 11.5px; color: #cbd5e0; margin-top: 2px;">${escapeHtml(priceLine1)}</div>
+                                           ${rateLine2 ? `<div style="font-size: 11px; color: #a0aec0; margin-top: 1px;">${escapeHtml(rateLine2)}</div>` : ''}`
+                                    }
+                                </div>
                                 <div style="font-size: 12px; margin-bottom: 6px;">${compRatioBadge}</div>
                                 <div style="font-size: 11.5px; color: #cbd5e0; background: rgba(13,9,24,0.7); padding: 6px 8px; border-radius: 6px; border: 1px solid #2a1f4e; margin-bottom: 6px; line-height: 1.5;">
                                     <div>• 신청 기간: <b>${escapeHtml(startLabel)} ~ ${escapeHtml(endLabel)}</b></div>
@@ -8944,6 +8950,7 @@
 
                         winnerControlHtml = `
                             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                                <button type="button" class="btn-sm secondary" style="padding:4px 10px; font-size:12px; min-height:34px;" onclick="copyRouletteApplicantsList('${safeItemId}')">📋 신청자 명단 복사</button>
                                 <select id="rl-winner-sel-${safeItemId}" class="admin-input" style="padding:5px 8px; font-size:12px; min-height:34px;">
                                     ${opts}
                                 </select>
@@ -9198,6 +9205,32 @@
                 });
             } else {
                 prompt("아래 내용을 복사하세요:", textToCopy);
+            }
+        };
+
+
+        window.copyRouletteApplicantsList = function(itemId) {
+            const item = rouletteItemsData[itemId];
+            if (!item) return;
+            const apps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === itemId);
+            if (apps.length === 0) {
+                alert("복사할 신청자가 없습니다.");
+                return;
+            }
+            const names = apps.map(a => membersData[a.uid]?.name || a.userName).filter(Boolean);
+            const textToCopy = names.join(', ');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    const fb = document.getElementById('admin-rl-inline-feedback');
+                    if (fb) {
+                        fb.innerText = `✓ [${item.name}] 신청자 ${names.length}명 명단 복사됨`;
+                        setTimeout(() => { if (fb.innerText.includes(item.name)) fb.innerText = ""; }, 2500);
+                    }
+                }).catch(() => {
+                    prompt("외부 추첨용 신청자 명단 (복사하세요):", textToCopy);
+                });
+            } else {
+                prompt("외부 추첨용 신청자 명단 (복사하세요):", textToCopy);
             }
         };
 
