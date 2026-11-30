@@ -1831,7 +1831,11 @@
                     <div class="panel-box">
                         <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                             <span>📋 등록된 룰렛템 목록 및 신청자 추첨 · 당첨 확정</span>
-                            <button type="button" class="btn-sm danger" style="padding: 5px 12px; font-size: 12px;" onclick="cleanupClosedRouletteItems()">🧹 마감 완료 목록 일괄 정리</button>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                                <button type="button" class="btn-sm" style="padding: 5px 11px; font-size: 12px; background:#2b6cb0;" onclick="drawAllDueRouletteItems()">⚡ 추첨일시 도래 전체 추첨 확정</button>
+                                <button type="button" class="btn-sm secondary" style="padding: 5px 11px; font-size: 12px;" onclick="copyRouletteWinResultText()">📋 당첨 결과 복사</button>
+                                <button type="button" class="btn-sm danger" style="padding: 5px 11px; font-size: 12px;" onclick="cleanupClosedRouletteItems()">🧹 마감 완료 목록 일괄 정리</button>
+                            </div>
                         </div>
                         <div id="admin-roulette-items-list" style="display: flex; flex-direction: column; gap: 12px;">
                             <div style="text-align: center; color: #a0aec0; padding: 18px;">등록된 룰렛템이 없습니다.</div>
@@ -7806,6 +7810,7 @@
             const roundKey = `round_${selectedRound}`;
             const savedDist = distributionsData[roundKey] || null;
             const isConfirmed = Boolean(savedDist && savedDist.confirmed);
+            const canSeeUnconfirmed = isOperator(currentUser);
 
             const query = (document.getElementById('dist-search-input')?.value || '').trim().toLowerCase();
             const inputAmount = Number(document.getElementById('dist-total-amount-input')?.value) || 0;
@@ -7841,19 +7846,33 @@
             if (kpiPeriod && currentDistRoundInfo) {
                 kpiPeriod.innerText = currentDistRoundInfo.label;
             }
-            if (kpiAmt) kpiAmt.innerText = totalAmount > 0 ? formatWonText(totalAmount) : '미입력';
-            if (kpiUnit) kpiUnit.innerText = unitPrice > 0 ? `1점당 단가: ${formatWonText(unitPrice)}` : '1점당 단가: -';
-            if (kpiScore) kpiScore.innerText = `${totalScore}점`;
-            if (kpiMemCnt) kpiMemCnt.innerText = `대상 인원: ${rowsWithAmount.length}명`;
-            if (kpiPaid) kpiPaid.innerText = isConfirmed ? `${paidCount} / ${rowsWithAmount.length}명` : '-';
-            if (kpiMyAmt) {
-                kpiMyAmt.innerText = myRow
-                    ? `내 분배금: ${formatWonText(myRow.calcAmount)} (${myRow.roundTotal}점)`
-                    : '내 분배금: 0원';
+            if (!isConfirmed && !canSeeUnconfirmed) {
+                if (kpiAmt) kpiAmt.innerText = '비공개';
+                if (kpiUnit) kpiUnit.innerText = '1점당 단가: 확정 후 공개';
+                if (kpiScore) kpiScore.innerText = '비공개';
+                if (kpiMemCnt) kpiMemCnt.innerText = '분배금 확정 전';
+                if (kpiPaid) kpiPaid.innerText = '-';
+                if (kpiMyAmt) kpiMyAmt.innerText = '내 분배금: 확정 후 공개';
+            } else {
+                if (kpiAmt) kpiAmt.innerText = totalAmount > 0 ? formatWonText(totalAmount) : '미입력';
+                if (kpiUnit) kpiUnit.innerText = unitPrice > 0 ? `1점당 단가: ${formatWonText(unitPrice)}` : '1점당 단가: -';
+                if (kpiScore) kpiScore.innerText = `${totalScore}점`;
+                if (kpiMemCnt) kpiMemCnt.innerText = `대상 인원: ${rowsWithAmount.length}명`;
+                if (kpiPaid) kpiPaid.innerText = isConfirmed ? `${paidCount} / ${rowsWithAmount.length}명` : '-';
+                if (kpiMyAmt) {
+                    kpiMyAmt.innerText = myRow
+                        ? `내 분배금: ${formatWonText(myRow.calcAmount)} (${myRow.roundTotal}점)`
+                        : '내 분배금: 0원';
+                }
             }
 
             const tbody = document.getElementById('dist-table-tbody');
             if (!tbody) return;
+
+            if (!isConfirmed && !canSeeUnconfirmed) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #fbd38d; padding: 28px; font-weight: bold;">🔒 아직 해당 회차 분배금이 확정되지 않았습니다. 운영진 분배금 확정 후 공개됩니다.</td></tr>`;
+                return;
+            }
 
             const filtered = query
                 ? rowsWithAmount.filter(r => (r.name || '').toLowerCase().includes(query))
@@ -8626,9 +8645,24 @@
                     }
 
                     const allowedLabel = normalizeAllowedClasses(item.allowedClasses).join(', ');
-                    const priceInfoStr = item.priceType === 'adena' && item.adenaPrice > 0
-                        ? `${Number(item.adenaPrice).toLocaleString('ko-KR')} 아데나 (시세 ${Number(item.adenaRate).toLocaleString('ko-KR')}원 · 환산 ${Number(item.cashPrice || 0).toLocaleString('ko-KR')}원)`
-                        : `${Number(item.cashPrice || 0).toLocaleString('ko-KR')}원 기준`;
+                    const effRate = Number(item.adenaRate) > 0 ? Number(item.adenaRate) : (Number(rouletteSettingsData.adenaRate) || 0);
+                    let displayCash = 0;
+                    let displayAdena = 0;
+                    if (item.priceType === 'adena') {
+                        displayAdena = Number(item.adenaPrice) || 0;
+                        displayCash = Number(item.cashPrice) > 0
+                            ? Number(item.cashPrice)
+                            : (effRate > 0 ? Math.round((displayAdena / 10000) * effRate) : (itemScore * 20000));
+                    } else {
+                        displayCash = Number(item.cashPrice) > 0 ? Number(item.cashPrice) : (itemScore * 20000);
+                        displayAdena = Number(item.adenaPrice) > 0
+                            ? Number(item.adenaPrice)
+                            : (effRate > 0 ? Math.round((displayCash / effRate) * 10000) : 0);
+                    }
+                    const adenaTextPart = displayAdena > 0
+                        ? `${displayAdena.toLocaleString('ko-KR')} 아데나${effRate > 0 ? ` (1만당 ${effRate.toLocaleString('ko-KR')}원)` : ''}`
+                        : `아데나 시세 미설정`;
+                    const priceInfoStr = `현금 ${displayCash.toLocaleString('ko-KR')}원 · ${adenaTextPart}`;
 
                     const startLabel = stInfo.startTs > 0 ? formatKSTShortDT(stInfo.startTs) : '즉시';
                     const endLabel = stInfo.endTs > 0 ? formatKSTShortDT(stInfo.endTs) : '-';
@@ -8840,6 +8874,13 @@
             const items = Object.values(rouletteItemsData || {})
                 .filter(Boolean)
                 .sort((a, b) => {
+                    const appsA = Object.values(rouletteAppsData || {}).filter(x => x && x.itemId === a.id).length;
+                    const appsB = Object.values(rouletteAppsData || {}).filter(x => x && x.itemId === b.id).length;
+                    const stAObj = evaluateRouletteItemState(a, appsA, nowEpoch);
+                    const stBObj = evaluateRouletteItemState(b, appsB, nowEpoch);
+                    const dueA = (stAObj.state !== 'closed' && stAObj.drawTs > 0 && nowEpoch >= stAObj.drawTs && appsA > 0) ? 0 : 1;
+                    const dueB = (stBObj.state !== 'closed' && stBObj.drawTs > 0 && nowEpoch >= stBObj.drawTs && appsB > 0) ? 0 : 1;
+                    if (dueA !== dueB) return dueA - dueB;
                     const stA = a.status === 'closed' ? 1 : 0;
                     const stB = b.status === 'closed' ? 1 : 0;
                     if (stA !== stB) return stA - stB;
@@ -8902,13 +8943,18 @@
                                 </select>
                                 <button type="button" class="btn-sm secondary" style="padding:4px 10px; font-size:12px; min-height:34px;" onclick="pickRandomRouletteApplicant('${safeItemId}')">🎲 1명 추첨</button>
                                 <button type="button" class="btn-sm success" style="padding:4px 12px; font-size:12px; min-height:34px;" onclick="confirmRouletteWinner('${safeItemId}')">🏆 선택 1명 확정</button>
+                                ${apps.length <= stInfo.totalQty ? `<button type="button" class="btn-sm" style="padding:4px 12px; font-size:12px; min-height:34px; background:#2f855a;" onclick="confirmSoloOrAllApplicants('${safeItemId}')">✅ 신청 전원(${remainingApps.length}명) 당첨 확정</button>` : ''}
                                 ${stInfo.remainQty > 1 ? `<button type="button" class="btn-sm" style="padding:4px 12px; font-size:12px; min-height:34px; background:#d69e2e; color:#0d0918;" onclick="drawAllRemainingRouletteWinners('${safeItemId}')">⚡ 잔여 ${stInfo.remainQty}개 일괄 추첨 확정</button>` : ''}
                             </div>
                         `;
                     }
 
+                    const isDrawDue = (!isClosed && stInfo.drawTs > 0 && nowEpoch >= stInfo.drawTs && remainingApps.length > 0);
+                    const cardBorderStyle = isDrawDue
+                        ? '2px solid #ed8936; box-shadow: 0 0 14px rgba(237,137,54,0.28);'
+                        : `1px solid ${isClosed ? '#4a3b73' : '#6b46c1'}`;
                     return `
-                        <div style="background: #120d22; border: 1px solid ${isClosed ? '#4a3b73' : '#6b46c1'}; border-radius: 8px; padding: 14px;">
+                        <div style="background: #120d22; border: ${cardBorderStyle}; border-radius: 8px; padding: 14px;">
                             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
                                 <div>
                                     <span class="cat-chip">${escapeHtml(item.category || '기타')}</span>
@@ -8990,6 +9036,162 @@
                         `;
                     }).join('');
                 }
+            }
+        };
+
+
+        window.confirmSoloOrAllApplicants = async function(itemId) {
+            if (!isOperator(currentUser)) return;
+            const item = rouletteItemsData[itemId];
+            if (!item || item.status === 'closed') return;
+            const winners = normalizeWinnersList(item);
+            const totalQty = Math.max(1, parseInt(item.quantity || 1, 10));
+            const remainQty = Math.max(0, totalQty - winners.length);
+            const winnerUidsSet = new Set(winners.map(w => w.uid));
+            const remApps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === itemId && !winnerUidsSet.has(a.uid));
+            if (remApps.length === 0) return;
+
+            const targets = remApps.slice(0, remainQty);
+            const kp = getKSTParts();
+            const wonAtStr = `${kp.year}-${String(kp.month).padStart(2,'0')}-${String(kp.day).padStart(2,'0')} ${String(kp.hour).padStart(2,'0')}:${String(kp.minute).padStart(2,'0')}`;
+            const deductScore = Number(item.score) || 0;
+            const nextWinners = [...winners];
+
+            for (let i = 0; i < targets.length; i++) {
+                const app = targets[i];
+                const mem = membersData[app.uid];
+                const wName = mem ? mem.name : app.userName;
+                const wClass = mem ? (mem.class || '기사') : (app.userClass || '기사');
+                const winId = 'win_' + (kp.epochMs + i) + '_' + Math.random().toString(36).slice(2, 6);
+                const winObj = {
+                    id: winId,
+                    itemId,
+                    itemName: item.name,
+                    normItemName: normalizeNickname(item.name),
+                    category: item.category || '기타',
+                    uid: app.uid,
+                    userName: wName,
+                    userClass: wClass,
+                    scoreDeducted: deductScore,
+                    wonAt: wonAtStr,
+                    wonAtTs: kp.epochMs + i,
+                    unrestricted: item.restrictDuplicate === false
+                };
+                rouletteWinHistoryData[winId] = winObj;
+                await set(ref(db, `settings/rouletteWinHistory/${winId}`), winObj);
+                nextWinners.push({ uid: app.uid, name: wName, winId });
+            }
+
+            item.winners = nextWinners;
+            item.winnerUid = nextWinners[0]?.uid || '';
+            item.winnerName = nextWinners.map(w => w.name).join(', ');
+            if (nextWinners.length >= totalQty) item.status = 'closed';
+            await set(ref(db, `settings/rouletteItems/${itemId}`), item);
+            renderAdminRouletteManage();
+            renderMemberRouletteList();
+            renderAdminMemberScoresTab();
+        };
+
+        window.drawAllDueRouletteItems = async function() {
+            if (!isOperator(currentUser)) return;
+            const nowEpoch = getSyncedEpochMs();
+            const dueItems = Object.values(rouletteItemsData || {}).filter(it => {
+                if (!it || it.status === 'closed') return false;
+                const apps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === it.id);
+                const st = evaluateRouletteItemState(it, apps.length, nowEpoch);
+                return st.drawTs > 0 && nowEpoch >= st.drawTs && st.remainQty > 0 && apps.length > 0;
+            });
+
+            if (dueItems.length === 0) {
+                alert("추첨 일시가 지났고 신청자가 있는 미확정 룰렛템이 없습니다.");
+                return;
+            }
+            if (!confirm(`추첨 일시가 지난 미확정 룰렛템 ${dueItems.length}건에 대해 잔여 수량을 일괄 추첨 확정하시겠습니까?`)) return;
+
+            const kp = getKSTParts();
+            const wonAtStr = `${kp.year}-${String(kp.month).padStart(2,'0')}-${String(kp.day).padStart(2,'0')} ${String(kp.hour).padStart(2,'0')}:${String(kp.minute).padStart(2,'0')}`;
+
+            for (const item of dueItems) {
+                const winners = normalizeWinnersList(item);
+                const totalQty = Math.max(1, parseInt(item.quantity || 1, 10));
+                const remainQty = Math.max(0, totalQty - winners.length);
+                const winnerUidsSet = new Set(winners.map(w => w.uid));
+                const apps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === item.id && !winnerUidsSet.has(a.uid));
+                if (apps.length === 0 || remainQty <= 0) continue;
+
+                const picked = [...apps].sort(() => Math.random() - 0.5).slice(0, remainQty);
+                const deductScore = Number(item.score) || 0;
+                const nextWinners = [...winners];
+
+                for (let i = 0; i < picked.length; i++) {
+                    const app = picked[i];
+                    const mem = membersData[app.uid];
+                    const wName = mem ? mem.name : app.userName;
+                    const wClass = mem ? (mem.class || '기사') : (app.userClass || '기사');
+                    const winId = 'win_' + (kp.epochMs + i) + '_' + Math.random().toString(36).slice(2, 6);
+                    const winObj = {
+                        id: winId,
+                        itemId: item.id,
+                        itemName: item.name,
+                        normItemName: normalizeNickname(item.name),
+                        category: item.category || '기타',
+                        uid: app.uid,
+                        userName: wName,
+                        userClass: wClass,
+                        scoreDeducted: deductScore,
+                        wonAt: wonAtStr,
+                        wonAtTs: kp.epochMs + i,
+                        unrestricted: item.restrictDuplicate === false
+                    };
+                    rouletteWinHistoryData[winId] = winObj;
+                    await set(ref(db, `settings/rouletteWinHistory/${winId}`), winObj);
+                    nextWinners.push({ uid: app.uid, name: wName, winId });
+                }
+
+                item.winners = nextWinners;
+                item.winnerUid = nextWinners[0]?.uid || '';
+                item.winnerName = nextWinners.map(w => w.name).join(', ');
+                if (nextWinners.length >= totalQty) item.status = 'closed';
+                await set(ref(db, `settings/rouletteItems/${item.id}`), item);
+            }
+
+            alert("추첨 일시 도래 항목 일괄 추첨 확정이 완료되었습니다.");
+            renderAdminRouletteManage();
+            renderMemberRouletteList();
+            renderAdminMemberScoresTab();
+        };
+
+        window.copyRouletteWinResultText = function() {
+            const allWins = Object.values(rouletteWinHistoryData || {})
+                .filter(w => w && w.wonAt)
+                .sort((a, b) => (b.wonAtTs || 0) - (a.wonAtTs || 0));
+            if (allWins.length === 0) {
+                alert("복사할 당첨 결과가 없습니다.");
+                return;
+            }
+            const latestDateStr = String(allWins[0].wonAt).split(' ')[0];
+            const dayWins = allWins.filter(w => String(w.wonAt).startsWith(latestDateStr));
+            const grouped = new Map();
+            dayWins.forEach(w => {
+                const nm = membersData[w.uid]?.name || w.userName;
+                const sc = Number(w.scoreDeducted) || 0;
+                const key = `${w.itemName} (-${sc}점)`;
+                if (!grouped.has(key)) grouped.set(key, []);
+                grouped.get(key).push(nm);
+            });
+            const lines = [`[룰렛 당첨 결과 · ${latestDateStr}]`];
+            grouped.forEach((names, itemLabel) => {
+                lines.push(`• ${itemLabel}: ${names.join(', ')}`);
+            });
+            const textToCopy = lines.join('\n');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    alert("당첨 결과가 클립보드에 복사되었습니다.");
+                }).catch(() => {
+                    prompt("아래 내용을 복사하세요:", textToCopy);
+                });
+            } else {
+                prompt("아래 내용을 복사하세요:", textToCopy);
             }
         };
 
