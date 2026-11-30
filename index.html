@@ -1809,7 +1809,7 @@
 
                                 <div style="display:flex; align-items:center; gap:6px; background:#18122d; padding:6px 12px; border-radius:6px; border:1px solid #6b46c1;">
                                     <span style="font-size: 12px; color: #b794f4; font-weight: bold;">산정 차감 점수(1개당):</span>
-                                    <input type="number" id="admin-rl-computed-score" class="admin-input" value="0" min="1" style="width: 75px; padding: 5px; min-height: 32px; font-weight: bold; color: #68d391;">
+                                    <input type="number" id="admin-rl-computed-score" class="admin-input" value="0" min="0" style="width: 75px; padding: 5px; min-height: 32px; font-weight: bold; color: #68d391;" title="0 입력 시 무료">
                                     <span style="font-size: 12px; color: #68d391; font-weight: bold;">점</span>
                                 </div>
                             </div>
@@ -8372,8 +8372,8 @@
                 alert("아데나 가격과 상단 공통 설정의 1만 아데나당 시세(원)를 모두 입력해 주세요.");
                 return;
             }
-            if (isNaN(score) || score < 1) {
-                alert("차감 점수는 최소 1점 이상이어야 합니다. 가격을 확인해 주세요.");
+            if (isNaN(score) || score < 0) {
+                alert("차감 점수는 0점(무료) 이상이어야 합니다. 점수를 확인해 주세요.");
                 return;
             }
             if (!endDt || !drawDt) {
@@ -8481,7 +8481,8 @@
 
                 const fb = document.getElementById('admin-rl-inline-feedback');
                 if (fb) {
-                    fb.innerText = `✓ [${category}] ${name} (${quantity}개 · ${score}점) 등록 완료`;
+                    const scoreLabelFb = score === 0 ? '무료' : `${score}점`;
+                    fb.innerText = `✓ [${category}] ${name} (${quantity}개 · ${scoreLabelFb}) 등록 완료`;
                     setTimeout(() => { if (fb.innerText.includes(name)) fb.innerText = ""; }, 3000);
                 }
             }
@@ -8623,8 +8624,9 @@
                     const isApplied = myAppliedItemIds.has(item.id);
                     const classAllowed = isItemAllowedForClass(item, myClass);
                     const dupBlocked = hasDuplicateWinRestriction(currentUser.id, item);
-                    const itemScore = Number(item.score) || 0;
-                    const wouldExceedScore = (!isApplied) && ((myAppliedScoreSum + itemScore) > myScoreObj.remainingScore);
+                    const itemScore = Math.max(0, Number(item.score) || 0);
+                    const isFreeItem = itemScore === 0;
+                    const wouldExceedScore = (!isApplied) && (!isFreeItem) && ((myAppliedScoreSum + itemScore) > myScoreObj.remainingScore);
                     const maxCountReached = (!isApplied) && (myActiveApps.length >= 2);
 
                     const applicantNames = itemApps.map(a => {
@@ -8662,7 +8664,9 @@
                     const adenaTextPart = displayAdena > 0
                         ? `${displayAdena.toLocaleString('ko-KR')} 아데나${effRate > 0 ? ` (1만당 ${effRate.toLocaleString('ko-KR')}원)` : ''}`
                         : `아데나 시세 미설정`;
-                    const priceInfoStr = `현금 ${displayCash.toLocaleString('ko-KR')}원 · ${adenaTextPart}`;
+                    const priceInfoStr = isFreeItem
+                        ? `무료`
+                        : `현금 ${displayCash.toLocaleString('ko-KR')}원 · ${adenaTextPart}`;
 
                     const startLabel = stInfo.startTs > 0 ? formatKSTShortDT(stInfo.startTs) : '즉시';
                     const endLabel = stInfo.endTs > 0 ? formatKSTShortDT(stInfo.endTs) : '-';
@@ -8702,7 +8706,7 @@
                         } else if (wouldExceedScore) {
                             btnHtml = `<button class="participate-btn" style="width:100%;" disabled>잔여 점수 부족 (필요 ${itemScore}점 / 잔여 ${myScoreObj.remainingScore}점)</button>`;
                         } else {
-                            btnHtml = `<button class="participate-btn" style="width:100%;" onclick="applyRouletteItem('${escapeAttr(item.id)}')">🎁 신청하기 (-${itemScore}점)</button>`;
+                            btnHtml = `<button class="participate-btn" style="width:100%;" onclick="applyRouletteItem('${escapeAttr(item.id)}')">🎁 신청하기 (${isFreeItem ? '무료' : `-${itemScore}점`})</button>`;
                         }
                     }
 
@@ -8720,7 +8724,7 @@
                                     <div style="font-size: 17px; font-weight: 900; color: #ffffff;">${escapeHtml(item.name)}</div>
                                     <span style="font-size: 13px; font-weight: bold; color: #68d391; white-space: nowrap;">수량 ${totalQty}개</span>
                                 </div>
-                                <div style="font-size: 13px; color: #fbd38d; font-weight: bold; margin-bottom: 4px;">당첨 시 차감 점수: ${itemScore}점 <span style="font-size:11px; color:#a0aec0; font-weight:normal;">(${escapeHtml(priceInfoStr)})</span></div>
+                                <div style="font-size: 13px; color: #68d391; font-weight: bold; margin-bottom: 4px;">${isFreeItem ? '무료' : `<span style="color:#fbd38d;">당첨 시 차감 점수: ${itemScore}점</span> <span style="font-size:11px; color:#a0aec0; font-weight:normal;">(${escapeHtml(priceInfoStr)})</span>`}</div>
                                 <div style="font-size: 12px; margin-bottom: 6px;">${compRatioBadge}</div>
                                 <div style="font-size: 11.5px; color: #cbd5e0; background: rgba(13,9,24,0.7); padding: 6px 8px; border-radius: 6px; border: 1px solid #2a1f4e; margin-bottom: 6px; line-height: 1.5;">
                                     <div>• 신청 기간: <b>${escapeHtml(startLabel)} ~ ${escapeHtml(endLabel)}</b></div>
@@ -8764,7 +8768,7 @@
                                 <td><span class="cat-chip">${escapeHtml(w.category || '기타')}</span></td>
                                 <td style="font-weight: bold; color: #e9d8fd;">${escapeHtml(w.itemName)}</td>
                                 <td><b>${escapeHtml(latestWinnerName)}</b>${isMe ? ' (나)' : ''}</td>
-                                <td style="color: #fc8181; font-weight: bold;">-${Number(w.scoreDeducted) || 0}점</td>
+                                <td style="color: ${(Number(w.scoreDeducted) || 0) === 0 ? '#68d391' : '#fc8181'}; font-weight: bold;">${(Number(w.scoreDeducted) || 0) === 0 ? '무료' : `-${Number(w.scoreDeducted) || 0}점`}</td>
                             </tr>
                         `;
                     }).join('');
@@ -8819,14 +8823,16 @@
                 return;
             }
 
-            const scoreMap = await computeAllMembersTotalAndRemaining();
-            const myScoreObj = scoreMap[currentUser.id] || { remainingScore: 0 };
-            const currentSum = myActiveApps.reduce((acc, a) => acc + (Number(activeCountableItemsMap[a.itemId]?.score) || 0), 0);
-            const needed = Number(item.score) || 0;
+            const needed = Math.max(0, Number(item.score) || 0);
+            if (needed > 0) {
+                const scoreMap = await computeAllMembersTotalAndRemaining();
+                const myScoreObj = scoreMap[currentUser.id] || { remainingScore: 0 };
+                const currentSum = myActiveApps.reduce((acc, a) => acc + (Number(activeCountableItemsMap[a.itemId]?.score) || 0), 0);
 
-            if (currentSum + needed > myScoreObj.remainingScore) {
-                alert(`잔여 점수가 부족합니다.\n(현재 신청 합계 ${currentSum}점 + 신규 ${needed}점 = ${currentSum + needed}점 > 잔여 ${myScoreObj.remainingScore}점)`);
-                return;
+                if (currentSum + needed > myScoreObj.remainingScore) {
+                    alert(`잔여 점수가 부족합니다.\n(현재 신청 합계 ${currentSum}점 + 신규 ${needed}점 = ${currentSum + needed}점 > 잔여 ${myScoreObj.remainingScore}점)`);
+                    return;
+                }
             }
 
             const appKey = `${itemId}__${currentUser.id}`;
@@ -8961,7 +8967,7 @@
                                     <span class="class-chip" style="margin-left:4px;">${escapeHtml(allowedLabel)}</span>
                                     <b style="font-size:15px; color:#ffffff; margin-left:6px;">${escapeHtml(item.name)}</b>
                                     <span style="color:#68d391; font-weight:bold; margin-left:6px;">[수량 ${stInfo.totalQty}개]</span>
-                                    <span style="color:#fbd38d; font-weight:bold; margin-left:6px;">(개당 ${item.score}점)</span>
+                                    <span style="color:${(Number(item.score) || 0) === 0 ? '#68d391' : '#fbd38d'}; font-weight:bold; margin-left:6px;">(${(Number(item.score) || 0) === 0 ? '무료' : `개당 ${item.score}점`})</span>
                                     <span style="font-size:11px; color:${item.restrictDuplicate === false ? '#68d391' : '#a0aec0'}; margin-left:6px;">[${item.restrictDuplicate === false ? '잡템/중복허용' : '중복당첨제한'}]</span>
                                 </div>
                                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -9175,7 +9181,7 @@
             dayWins.forEach(w => {
                 const nm = membersData[w.uid]?.name || w.userName;
                 const sc = Number(w.scoreDeducted) || 0;
-                const key = `${w.itemName} (-${sc}점)`;
+                const key = sc === 0 ? `${w.itemName} (무료)` : `${w.itemName} (-${sc}점)`;
                 if (!grouped.has(key)) grouped.set(key, []);
                 grouped.get(key).push(nm);
             });
