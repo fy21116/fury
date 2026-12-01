@@ -34,10 +34,16 @@
         .menu-item { width: 100%; padding: 14px 15px; border-radius: 8px; color: #a0aec0; font-size: 14px; cursor: pointer; border: none; background: none; text-align: left; font-weight: bold; min-height: 48px; display: flex; justify-content: space-between; align-items: center; }
         .menu-item.active, .menu-item:hover { background-color: #2a1f4e; color: #d6bcfa; }
         .new-badge { background: #e53e3e; color: #ffffff; font-size: 11px; font-weight: 900; padding: 2px 6px; border-radius: 999px; line-height: 1.2; }
-        .user-profile { padding-top: 15px; border-top: 1px solid #2a1f4e; display: flex; justify-content: space-between; align-items: center; }
-        .role-badge { font-size: 11px; padding: 3px 8px; border-radius: 4px; background: #44337a; color: #d6bcfa; }
+        .user-profile { padding-top: 14px; border-top: 1px solid #2a1f4e; display: flex; flex-direction: column; gap: 10px; }
+        .user-profile-name-row { font-size: 14px; font-weight: bold; color: #f7fafc; word-break: keep-all; line-height: 1.35; }
+        .user-profile-actions-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: nowrap; }
+        .user-profile-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .role-badge { font-size: 11px; padding: 3px 8px; border-radius: 4px; background: #44337a; color: #d6bcfa; white-space: nowrap; flex-shrink: 0; }
         .role-badge.admin { background: #9b2c2c; color: #feb2b2; }
-        .logout-btn { background: #2d224d; color: #a0aec0; border: 1px solid #44337a; padding: 8px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; min-height: 38px; }
+        .profile-settings-btn { background: #2d3748; color: #e2e8f0; border: 1px solid #4a5568; padding: 5px 9px; border-radius: 6px; font-size: 11.5px; font-weight: bold; cursor: pointer; white-space: nowrap; flex-shrink: 0; min-height: 30px; }
+        .profile-settings-btn:hover { background: #4a5568; color: #ffffff; }
+        .logout-btn { background: #2d224d; color: #a0aec0; border: 1px solid #44337a; padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: bold; cursor: pointer; white-space: nowrap; flex-shrink: 0; min-height: 30px; }
+        .logout-btn:hover { background: #44337a; color: #ffffff; }
         .main-container { flex-grow: 1; display: flex; flex-direction: column; overflow-y: auto; overflow-x: clip; min-width: 0; max-width: 100%; }
         header { display: flex; justify-content: space-between; align-items: center; padding: 18px 25px; border-bottom: 1px solid #2a1f4e; background-color: #0d0918; flex-wrap: wrap; gap: 10px; }
         .live-clock { background: #1b1433; padding: 8px 14px; border-radius: 8px; border: 1px solid #44337a; font-size: 14px; font-weight: bold; color: #b794f4; }
@@ -678,6 +684,23 @@
 </head>
 <body>
 
+    <div id="privacy-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:3500; justify-content:center; align-items:center; padding:20px;">
+        <div style="background:#18122d; border:2px solid #805ad5; border-radius:12px; padding:22px; max-width:520px; width:100%; box-shadow:0 10px 30px rgba(0,0,0,0.9);">
+            <div style="font-size:17px; font-weight:bold; color:#d6bcfa; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+                <span>🔒 개인정보처리방침</span>
+                <button type="button" onclick="closePrivacyModal()" style="background:none; border:none; color:#a0aec0; font-size:18px; cursor:pointer;">✕</button>
+            </div>
+            <div style="font-size:12.5px; color:#cbd5e0; line-height:1.65; background:#120d22; padding:14px; border-radius:8px; border:1px solid #2a1f4e; max-height:360px; overflow-y:auto;">
+                <p style="margin-top:0;"><b>1. 수집 및 이용 항목</b><br>퓨리 혈맹 통합 관리 시스템은 원활한 혈맹 운영을 위해 회원가입 및 이용 과정에서 아래 정보를 처리합니다.<br>- 필수 항목: 캐릭터명(닉네임), 클래스(직업), 접속용 비밀번호<br>- 자동 생성·활동 정보: 보스 참여 시각 및 기록, 점수·분배·전리품·룰렛 신청 이력, 최근 접속 일시</p>
+                <p><b>2. 수집 및 이용 목적</b><br>- 혈원 본인 식별 및 계정 승인·권한 관리<br>- 보스 출석 집계, 가감점 산정, 회차별 분배금 및 룰렛템 운영</p>
+                <p><b>3. 보유 및 파기 기간</b><br>- 혈맹 활동 기간 동안 보유하며, 혈맹 탈퇴·추방 또는 운영진의 DB 영구 삭제 처리 시 지체 없이 파기합니다.<br>- 네트워크 지연을 대비한 브라우저 임시 저장 데이터는 서버 저장 완료 즉시 자동 삭제됩니다.</p>
+                <p><b>4. 제3자 제공 및 위탁</b><br>- 수집된 정보는 혈맹 운영 목적 외 외부 제3자에게 제공하지 않으며, 데이터 저장을 위해 클라우드 데이터베이스(Supabase)를 이용합니다.</p>
+                <p style="margin-bottom:0;"><b>5. 개인정보 보호 및 사이트 관련 문의</b><br>- 담당: 퓨리 혈맹 운영진<br>- 이메일 문의: <a href="mailto:fy261116@gmail.com" style="color:#b794f4; text-decoration:underline;">fy261116@gmail.com</a></p>
+            </div>
+            <button type="button" class="login-btn" onclick="closePrivacyModal()" style="margin-top:14px; min-height:42px; font-size:14px;">닫기</button>
+        </div>
+    </div>
+
     <div id="notice-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); z-index:3000; justify-content:center; align-items:center; padding:20px;">
         <div style="background:#18122d; border:2px solid #d69e2e; border-radius:12px; padding:25px; max-width:450px; width:100%; box-shadow:0 10px 30px rgba(0,0,0,0.9);">
             <div style="font-size:18px; font-weight:bold; color:#fbd38d; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
@@ -832,6 +855,11 @@
             <div class="toggle-auth" id="toggle-auth-text" onclick="toggleAuthMode()">
                 계정이 없으신가요? <span>회원가입 신청하기</span>
             </div>
+            <div style="margin-top:14px; padding-top:10px; border-top:1px solid #2a1f4e; font-size:10px; color:#718096; line-height:1.45; word-break:keep-all;">
+                <a href="javascript:void(0)" onclick="openPrivacyModal()" style="color:#a0aec0; text-decoration:underline;">개인정보처리방침</a>
+                <span style="margin:0 4px;">|</span>
+                <span>사이트 관련 문의 : fy261116@gmail.com</span>
+            </div>
         </div>
     </div>
 
@@ -907,14 +935,20 @@
                 </div>
             </div>
             <div class="user-profile">
-                <div>
-                    <div style="font-size: 14px; font-weight: bold; display:flex; align-items:center; gap:6px;">
-                        <span id="profile-name">-</span>
-                        <button class="btn-sm secondary" style="padding:2px 6px; font-size:10px; min-height:22px;" onclick="openSettingsModal()">설정</button>
-                    </div>
-                    <span class="role-badge" id="profile-role">일반 혈원</span>
+                <div class="user-profile-name-row">
+                    <span id="profile-name">-</span>
                 </div>
-                <button class="logout-btn" onclick="handleLogout()">로그아웃</button>
+                <div class="user-profile-actions-row">
+                    <span class="role-badge" id="profile-role">일반 혈원</span>
+                    <div class="user-profile-btns">
+                        <button type="button" class="profile-settings-btn" onclick="openSettingsModal()">설정</button>
+                        <button type="button" class="logout-btn" onclick="handleLogout()">로그아웃</button>
+                    </div>
+                </div>
+                <div style="margin-top:2px; padding-top:7px; border-top:1px dashed #2a1f4e; font-size:9.5px; color:#718096; line-height:1.4; word-break:keep-all;">
+                    <a href="javascript:void(0)" onclick="openPrivacyModal()" style="color:#a0aec0; text-decoration:underline;">개인정보처리방침</a><br>
+                    <span>사이트 관련 문의 : fy261116@gmail.com</span>
+                </div>
             </div>
         </div>
 
@@ -2199,64 +2233,123 @@
             return obj;
         }
 
-        async function _fetchTopDomain(domain) {
-            if (domain === "members") {
-                const { data, error } = await supabase.from("members").select("*");
-                if (error) { console.error("Supabase members select:", error); return {}; }
-                const out = {};
-                (data || []).forEach(r => { out[r.id] = _memberRowToObj(r); });
-                return out;
-            }
-            if (domain === "items") {
-                const { data, error } = await supabase.from("items").select("*");
-                if (error) { console.error("Supabase items select:", error); return {}; }
-                const out = {};
-                (data || []).forEach(r => { out[r.id] = _itemRowToObj(r); });
-                return out;
-            }
-            if (domain === "board_posts") {
-                const { data, error } = await supabase.from("board_posts").select("*");
-                if (error) { console.error("Supabase board_posts select:", error); return {}; }
-                const out = {};
-                (data || []).forEach(r => { out[r.id] = _boardRowToObj(r); });
-                return out;
-            }
-            if (domain === "settings") {
-                const { data, error } = await supabase.from("app_settings").select("*");
-                if (error) { console.error("Supabase app_settings select:", error); return {}; }
-                const out = {};
-                (data || []).forEach(r => { out[r.key] = r.value; });
-                return out;
-            }
+        const _inFlightDomainFetches = new Map();
+        const _domainCache = new Map();
+        const _DOMAIN_CACHE_TTL_MS = 2500;
+        const _realtimeDebounceTimers = new Map();
+
+        function _getRecentTwoMonthKeys() {
+            const now = new Date(Date.now() + 9 * 3600 * 1000);
+            const y = now.getUTCFullYear();
+            const m = now.getUTCMonth() + 1;
+            const prevY = m === 1 ? y - 1 : y;
+            const prevM = m === 1 ? 12 : m - 1;
+            return [
+                `${prevY}-${String(prevM).padStart(2, "0")}`,
+                `${y}-${String(m).padStart(2, "0")}`
+            ];
+        }
+
+        function _invalidateDomainCache(domain) {
+            if (!domain) return;
+            _domainCache.delete(domain);
             if (domain === "attendance") {
-                const { data, error } = await supabase.from("attendance_slots").select("*");
-                if (error) { console.error("Supabase attendance_slots select:", error); return {}; }
-                const out = {};
-                (data || []).forEach(r => {
-                    if (!out[r.month_key]) out[r.month_key] = {};
-                    out[r.month_key][r.slot_key] = _slotRowToObj(r);
-                });
-                return out;
+                _domainCache.delete("attendance_recent");
+                _domainCache.delete("attendance_all");
             }
-            if (domain === "bonus_scores") {
-                const { data, error } = await supabase.from("bonus_scores").select("*");
-                if (error) { console.error("Supabase bonus_scores select:", error); return {}; }
-                const out = {};
-                (data || []).forEach(r => {
-                    if (!out[r.month_key]) out[r.month_key] = {};
-                    if (!out[r.month_key][r.uid]) out[r.month_key][r.uid] = {};
-                    out[r.month_key][r.uid][r.log_key] = {
-                        score: Number(r.score) || 0,
-                        reason: r.reason || "",
-                        writer: r.writer || "운영진",
-                        timestamp: r.timestamp ? Number(r.timestamp) : 0
-                    };
-                });
-                return out;
+        }
+
+        async function _fetchTopDomain(domain, options = {}) {
+            const recentOnly = Boolean(options.recentOnly);
+            const force = Boolean(options.force);
+            const cacheKey = domain === "attendance"
+                ? (recentOnly ? "attendance_recent" : "attendance_all")
+                : domain;
+
+            const cached = _domainCache.get(cacheKey);
+            if (!force && cached && (Date.now() - cached.ts) < _DOMAIN_CACHE_TTL_MS) {
+                return cached.data;
             }
-            if (domain === "pre_signups") return _deepClone(_localStore.pre_signups);
-            if (domain === "nickname_history") return _deepClone(_localStore.nickname_history);
-            return null;
+            if (_inFlightDomainFetches.has(cacheKey)) {
+                return _inFlightDomainFetches.get(cacheKey);
+            }
+
+            const fetchPromise = (async () => {
+                try {
+                    if (domain === "members") {
+                        const { data, error } = await supabase.from("members").select("*");
+                        if (error) { console.error("Supabase members select:", error); return {}; }
+                        const out = {};
+                        (data || []).forEach(r => { out[r.id] = _memberRowToObj(r); });
+                        _domainCache.set(cacheKey, { ts: Date.now(), data: out });
+                        return out;
+                    }
+                    if (domain === "items") {
+                        const { data, error } = await supabase.from("items").select("*");
+                        if (error) { console.error("Supabase items select:", error); return {}; }
+                        const out = {};
+                        (data || []).forEach(r => { out[r.id] = _itemRowToObj(r); });
+                        _domainCache.set(cacheKey, { ts: Date.now(), data: out });
+                        return out;
+                    }
+                    if (domain === "board_posts") {
+                        const { data, error } = await supabase.from("board_posts").select("*");
+                        if (error) { console.error("Supabase board_posts select:", error); return {}; }
+                        const out = {};
+                        (data || []).forEach(r => { out[r.id] = _boardRowToObj(r); });
+                        _domainCache.set(cacheKey, { ts: Date.now(), data: out });
+                        return out;
+                    }
+                    if (domain === "settings") {
+                        const { data, error } = await supabase.from("app_settings").select("*");
+                        if (error) { console.error("Supabase app_settings select:", error); return {}; }
+                        const out = {};
+                        (data || []).forEach(r => { out[r.key] = r.value; });
+                        _domainCache.set(cacheKey, { ts: Date.now(), data: out });
+                        return out;
+                    }
+                    if (domain === "attendance") {
+                        let query = supabase.from("attendance_slots").select("*");
+                        if (recentOnly) {
+                            query = query.in("month_key", _getRecentTwoMonthKeys());
+                        }
+                        const { data, error } = await query;
+                        if (error) { console.error("Supabase attendance_slots select:", error); return {}; }
+                        const out = {};
+                        (data || []).forEach(r => {
+                            if (!out[r.month_key]) out[r.month_key] = {};
+                            out[r.month_key][r.slot_key] = _slotRowToObj(r);
+                        });
+                        _domainCache.set(cacheKey, { ts: Date.now(), data: out });
+                        return out;
+                    }
+                    if (domain === "bonus_scores") {
+                        const { data, error } = await supabase.from("bonus_scores").select("*");
+                        if (error) { console.error("Supabase bonus_scores select:", error); return {}; }
+                        const out = {};
+                        (data || []).forEach(r => {
+                            if (!out[r.month_key]) out[r.month_key] = {};
+                            if (!out[r.month_key][r.uid]) out[r.month_key][r.uid] = {};
+                            out[r.month_key][r.uid][r.log_key] = {
+                                score: Number(r.score) || 0,
+                                reason: r.reason || "",
+                                writer: r.writer || "운영진",
+                                timestamp: r.timestamp ? Number(r.timestamp) : 0
+                            };
+                        });
+                        _domainCache.set(cacheKey, { ts: Date.now(), data: out });
+                        return out;
+                    }
+                    if (domain === "pre_signups") return _deepClone(_localStore.pre_signups);
+                    if (domain === "nickname_history") return _deepClone(_localStore.nickname_history);
+                    return null;
+                } finally {
+                    _inFlightDomainFetches.delete(cacheKey);
+                }
+            })();
+
+            _inFlightDomainFetches.set(cacheKey, fetchPromise);
+            return fetchPromise;
         }
 
         async function get(targetRef) {
@@ -2341,14 +2434,38 @@
             return _makeSnap(null);
         }
 
-        async function _notifyListenersForDomain(domain) {
+        async function _notifyListenersForDomain(domain, immediate = false) {
+            _invalidateDomainCache(domain);
             const matching = _listeners.filter(l => l.domain === domain);
             if (matching.length === 0) return;
-            const fullData = await _fetchTopDomain(domain);
-            for (const l of matching) {
-                const subVal = l.subParts.length === 0 ? fullData : _getByPath(fullData, l.subParts);
-                l.callback(_makeSnap(subVal));
+
+            const runNotify = async () => {
+                const currentMatching = _listeners.filter(l => l.domain === domain);
+                if (currentMatching.length === 0) return;
+                const fullData = await _fetchTopDomain(domain, { recentOnly: domain === "attendance", force: true });
+                for (const l of currentMatching) {
+                    const subVal = l.subParts.length === 0 ? fullData : _getByPath(fullData, l.subParts);
+                    l.callback(_makeSnap(subVal));
+                }
+            };
+
+            if (immediate) {
+                if (_realtimeDebounceTimers.has(domain)) {
+                    clearTimeout(_realtimeDebounceTimers.get(domain));
+                    _realtimeDebounceTimers.delete(domain);
+                }
+                await runNotify();
+                return;
             }
+
+            if (_realtimeDebounceTimers.has(domain)) {
+                clearTimeout(_realtimeDebounceTimers.get(domain));
+            }
+            const timerId = setTimeout(() => {
+                _realtimeDebounceTimers.delete(domain);
+                runNotify();
+            }, 300);
+            _realtimeDebounceTimers.set(domain, timerId);
         }
 
         async function _writeSinglePath(path, val, isMerge = false) {
@@ -2917,16 +3034,35 @@
         let lastBonusFetchTs = 0;
         const READ_CACHE_TTL_MS = 30000;
 
-        async function getAttendanceDataset(force = false) {
+        let lastAttRecentFetchTs = 0;
+        let allAttendanceFullLoaded = false;
+
+        async function getAttendanceDataset(force = false, recentOnly = false) {
             const nowMs = Date.now();
-            if (!force && allAttendanceCache && Object.keys(allAttendanceCache).length > 0 && (nowMs - lastAttFetchTs) < READ_CACHE_TTL_MS) {
+            if (recentOnly) {
+                if (!force && allAttendanceCache && Object.keys(allAttendanceCache).length > 0 && (nowMs - lastAttRecentFetchTs) < READ_CACHE_TTL_MS) {
+                    return allAttendanceCache;
+                }
+                const val = await _fetchTopDomain("attendance", { recentOnly: true, force });
+                Object.entries(val || {}).forEach(([mKey, mVal]) => {
+                    allAttendanceCache[mKey] = mVal || {};
+                    if (!subscribedMonths[mKey]) {
+                        attendanceByMonth[mKey] = mVal || {};
+                    }
+                });
+                lastAttRecentFetchTs = nowMs;
                 return allAttendanceCache;
             }
-            const snap = await get(ref(db, 'attendance'));
-            const val = snap.val() || {};
-            allAttendanceCache = val;
+
+            if (!force && allAttendanceFullLoaded && allAttendanceCache && Object.keys(allAttendanceCache).length > 0 && (nowMs - lastAttFetchTs) < READ_CACHE_TTL_MS) {
+                return allAttendanceCache;
+            }
+            const val = await _fetchTopDomain("attendance", { recentOnly: false, force });
+            allAttendanceCache = val || {};
+            allAttendanceFullLoaded = true;
             lastAttFetchTs = nowMs;
-            Object.entries(val).forEach(([mKey, mVal]) => {
+            lastAttRecentFetchTs = nowMs;
+            Object.entries(allAttendanceCache).forEach(([mKey, mVal]) => {
                 if (!subscribedMonths[mKey]) {
                     attendanceByMonth[mKey] = mVal || {};
                 }
@@ -3485,9 +3621,12 @@
             renderSystemGuide();
             attachRealtimeListeners();
             updateDashboard(true);
+            flushPendingDbQueue();
+            startAutoRefreshScheduler();
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible') {
                     updateDashboard(true);
+                    if (hasPendingDbOps()) flushPendingDbQueue();
                 }
             });
             setInterval(() => {
@@ -3496,16 +3635,15 @@
             }, 1000);
 
             try {
-                const [membersSnap, allAttSnap] = await Promise.all([
-                    get(ref(db, 'members')),
-                    get(ref(db, 'attendance'))
+                const [membersObj, recentAttObj] = await Promise.all([
+                    _fetchTopDomain('members'),
+                    getAttendanceDataset(false, true)
                 ]);
-                if (membersSnap.exists()) {
-                    membersData = membersSnap.val() || {};
+                if (membersObj) {
+                    membersData = membersObj;
                 }
-                if (allAttSnap.exists()) {
-                    allAttendanceCache = allAttSnap.val() || {};
-                    Object.entries(allAttendanceCache).forEach(([mk, mv]) => {
+                if (recentAttObj) {
+                    Object.entries(recentAttObj).forEach(([mk, mv]) => {
                         if (!attendanceByMonth[mk]) attendanceByMonth[mk] = mv || {};
                     });
                 }
@@ -5705,7 +5843,9 @@
             }
 
             renderMyTodayRightPanel(now, schedState);
-            renderTimetable();
+            if (forceRender || kp.second === 0) {
+                renderTimetable();
+            }
             if (kp.second === 0) {
                 const rlTab = document.getElementById('tab-roulette');
                 if (rlTab && rlTab.classList.contains('active')) {
@@ -5748,6 +5888,257 @@
             return getScoreForBossName(bossTitle || '');
         }
 
+
+        window.openPrivacyModal = function() {
+            const m = document.getElementById('privacy-modal');
+            if (m) m.style.display = 'flex';
+        };
+        window.closePrivacyModal = function() {
+            const m = document.getElementById('privacy-modal');
+            if (m) m.style.display = 'none';
+        };
+
+        /* =========================================================================
+           동시 클릭 덮어쓰기 방지 & localStorage 임시 보관 큐 (처리 완료 즉시 삭제)
+           ========================================================================= */
+        const PENDING_DB_QUEUE_KEY = 'fury_pending_db_queue_v1';
+        let isFlushingPendingDbQueue = false;
+        let pendingDbQueueTimer = null;
+
+        function readPendingDbQueue() {
+            try {
+                const raw = localStorage.getItem(PENDING_DB_QUEUE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writePendingDbQueue(list) {
+            try {
+                if (!list || list.length === 0) {
+                    localStorage.removeItem(PENDING_DB_QUEUE_KEY);
+                } else {
+                    localStorage.setItem(PENDING_DB_QUEUE_KEY, JSON.stringify(list));
+                }
+            } catch (e) {
+                console.warn("임시 보관 큐 저장 실패:", e);
+            }
+        }
+
+        function enqueuePendingDbOp(op) {
+            const list = readPendingDbQueue();
+            const filtered = list.filter(item => !(item.opType === op.opType && item.monthKey === op.monthKey && item.slotKey === op.slotKey && item.uid === op.uid));
+            filtered.push({
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                retries: 0,
+                createdAt: Date.now(),
+                ...op
+            });
+            writePendingDbQueue(filtered);
+            return filtered[filtered.length - 1].id;
+        }
+
+        function removePendingDbOpById(opId) {
+            const list = readPendingDbQueue();
+            const next = list.filter(item => item.id !== opId);
+            writePendingDbQueue(next);
+        }
+
+        function hasPendingDbOps() {
+            return readPendingDbQueue().length > 0;
+        }
+
+        async function executeAtomicSlotParticipantOp(op) {
+            const { opType, monthKey, slotKey, uid, bossName, targetTs, participantData } = op;
+            const { data: ex, error: selErr } = await supabase
+                .from("attendance_slots")
+                .select("*")
+                .eq("month_key", monthKey)
+                .eq("slot_key", slotKey)
+                .maybeSingle();
+
+            if (selErr) throw selErr;
+
+            let sObj = ex ? _slotRowToObj(ex) : { participants: {} };
+            if (!sObj.participants || typeof sObj.participants !== "object") {
+                sObj.participants = {};
+            }
+
+            if (opType === "join") {
+                if (sObj.isClosed === true && !(sObj.reopenedManual || sObj.reopenedByAdmin)) {
+                    return { skippedClosed: true };
+                }
+                const prevPart = sObj.participants[uid];
+                if (prevPart && prevPart.optOutLocked) {
+                    return { skippedLocked: true };
+                }
+                const mergedPart = {
+                    ...participantData,
+                    startTime: (prevPart && prevPart.startTime) ? prevPart.startTime : participantData.startTime,
+                    timestamp: (prevPart && Number(prevPart.timestamp) > 0) ? Number(prevPart.timestamp) : participantData.timestamp
+                };
+                sObj.name = sObj.name || bossName;
+                sObj.targetTimestamp = Number(sObj.targetTimestamp || targetTs || 0) || null;
+                sObj.participants[uid] = mergedPart;
+            } else if (opType === "end") {
+                const prevPart = sObj.participants[uid] || {};
+                const mergedEnd = {
+                    ...prevPart,
+                    ...participantData
+                };
+                if (prevPart.startTime) mergedEnd.startTime = prevPart.startTime;
+                if (Number(prevPart.timestamp) > 0) mergedEnd.timestamp = Number(prevPart.timestamp);
+                sObj.participants[uid] = mergedEnd;
+
+                // 과반수 / 1~3명 전원 완료 자동 마감 판정도 최신 서버 참가자 목록 기준으로 원자적 병합
+                const validP = Object.entries(sObj.participants).filter(([pUid, p]) => pUid !== "admin_account" && p && p.name !== "admin" && !p.optOutLocked);
+                const compP = validP.filter(([, p]) => p.status && p.status.includes("참여 완료"));
+                const isAdminReopened = Boolean(sObj.reopenedManual || sObj.reopenedByAdmin);
+                const shouldCloseSmallAll = (!isAdminReopened && validP.length >= 1 && validP.length <= 3 && compP.length === validP.length);
+                const shouldCloseMajority = (!isAdminReopened && validP.length >= 4 && compP.length >= Math.ceil(validP.length / 2));
+
+                if (shouldCloseSmallAll || shouldCloseMajority) {
+                    sObj.isClosed = true;
+                    sObj.closedReason = shouldCloseSmallAll ? "1~3명 전원 참여 완료 마감" : "과반수 참여 완료 마감";
+                    for (const [pUid, pData] of validP) {
+                        if (pData.status === "참여 중") {
+                            sObj.participants[pUid] = {
+                                ...pData,
+                                status: shouldCloseSmallAll ? "참여 완료 (전원)" : "참여 완료 (과반수)",
+                                endTime: participantData.endTime,
+                                endTimestamp: participantData.endTimestamp
+                            };
+                        }
+                    }
+                }
+            } else if (opType === "cancel") {
+                if (sObj.isClosed === true) {
+                    return { skippedClosed: true };
+                }
+                delete sObj.participants[uid];
+            } else if (opType === "revert") {
+                if (sObj.isClosed === true) {
+                    return { skippedClosed: true };
+                }
+                if (sObj.participants[uid]) {
+                    sObj.participants[uid] = {
+                        ...sObj.participants[uid],
+                        status: "참여 중",
+                        endTime: "",
+                        endTimestamp: null
+                    };
+                }
+            } else if (opType === "cancel_completed") {
+                sObj.participants[uid] = participantData;
+            }
+
+            const { error: upsErr } = await supabase.from("attendance_slots").upsert({
+                month_key: monthKey,
+                slot_key: slotKey,
+                name: sObj.name || null,
+                target_timestamp: sObj.targetTimestamp ? Number(sObj.targetTimestamp) : null,
+                is_closed: Boolean(sObj.isClosed),
+                closed_reason: sObj.closedReason || null,
+                reopened_manual: Boolean(sObj.reopenedManual || sObj.reopenedByAdmin),
+                participants: sObj.participants || {}
+            });
+            if (upsErr) throw upsErr;
+
+            if (!attendanceByMonth[monthKey]) attendanceByMonth[monthKey] = {};
+            attendanceByMonth[monthKey][slotKey] = sObj;
+            if (!allAttendanceCache[monthKey]) allAttendanceCache[monthKey] = {};
+            allAttendanceCache[monthKey][slotKey] = sObj;
+            _invalidateDomainCache("attendance");
+            return { ok: true, slotObj: sObj };
+        }
+
+        async function flushPendingDbQueue() {
+            if (isFlushingPendingDbQueue) return;
+            const list = readPendingDbQueue();
+            if (list.length === 0) return;
+
+            isFlushingPendingDbQueue = true;
+            try {
+                for (const item of list) {
+                    try {
+                        await executeAtomicSlotParticipantOp(item);
+                        // 처리 완료된 항목은 임시 보관함에서 즉시 삭제
+                        removePendingDbOpById(item.id);
+                    } catch (err) {
+                        console.warn("DB 저장 지연 - 임시 보관 유지 후 재시도 예정:", item.id, err);
+                        const cur = readPendingDbQueue();
+                        const target = cur.find(x => x.id === item.id);
+                        if (target) {
+                            target.retries = (target.retries || 0) + 1;
+                            if (target.retries >= 15) {
+                                removePendingDbOpById(item.id);
+                            } else {
+                                writePendingDbQueue(cur);
+                            }
+                        }
+                    }
+                }
+            } finally {
+                isFlushingPendingDbQueue = false;
+                if (hasPendingDbOps()) {
+                    schedulePendingDbQueueFlush(4000);
+                } else {
+                    await _notifyListenersForDomain("attendance", true);
+                }
+            }
+        }
+
+        function schedulePendingDbQueueFlush(delayMs = 3500) {
+            if (pendingDbQueueTimer) clearTimeout(pendingDbQueueTimer);
+            pendingDbQueueTimer = setTimeout(() => {
+                pendingDbQueueTimer = null;
+                flushPendingDbQueue();
+            }, delayMs);
+        }
+
+        window.addEventListener("online", () => {
+            if (hasPendingDbOps()) {
+                flushPendingDbQueue();
+            }
+        });
+
+        /* =========================================================================
+           9분(540초) 주기 자동 새로고침 (미처리 저장 큐 존재 시 완료 후 실행)
+           ========================================================================= */
+        const AUTO_REFRESH_INTERVAL_MS = 9 * 60 * 1000;
+        let autoRefreshTimerId = null;
+
+        async function runScheduledAutoRefresh() {
+            if (!currentUser) return;
+            if (hasPendingDbOps() || isFlushingPendingDbQueue) {
+                await flushPendingDbQueue();
+                if (hasPendingDbOps()) {
+                    setTimeout(runScheduledAutoRefresh, 10000);
+                    return;
+                }
+            }
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+                setTimeout(runScheduledAutoRefresh, 30000);
+                return;
+            }
+            try {
+                await forceRefreshAdminData();
+            } catch (e) {
+                console.warn("자동 새로고침 백그라운드 갱신 오류:", e);
+            }
+        }
+
+        function startAutoRefreshScheduler() {
+            if (autoRefreshTimerId) clearInterval(autoRefreshTimerId);
+            autoRefreshTimerId = setInterval(() => {
+                if (document.visibilityState === 'hidden') return;
+                runScheduledAutoRefresh();
+            }, AUTO_REFRESH_INTERVAL_MS);
+        }
+
         window.joinBossSlot = async function(monthKey, slotKey, bossName, targetTs, openBeforeMin) {
             if (!currentUser) return;
             const pendingKey = `${monthKey}::${slotKey}`;
@@ -5755,112 +6146,127 @@
             pendingJoinSlots.add(pendingKey);
             updateDashboard(true);
             try {
-            const now = getSyncedCurrentTime();
-            const openMin = Number(openBeforeMin ?? 30);
-            const diffMin = (now.getTime() - targetTs) / (1000 * 60);
-            if (diffMin < -openMin) {
-                alert(`보스타임 ${openMin}분 전 [참여버튼]이 활성화 됩니다`);
-                return;
-            }
-
-            // 오만의 탑 동시 참여 불가: 이미 다른 층에 '참여 중'이라면 이전 층 참여 완료 후 이동 안내
-            if (slotKey.includes('_oman_')) {
-                const datePrefix = slotKey.split('_oman_')[0] + '_oman_';
-                const monthObj = attendanceByMonth[monthKey] || {};
-                for (const [otherKey, otherData] of Object.entries(monthObj)) {
-                    if (otherKey.startsWith(datePrefix) && otherKey !== slotKey && otherData && otherData.participants) {
-                        const myOtherP = otherData.participants[currentUser.id];
-                        if (myOtherP && !myOtherP.optOutLocked && myOtherP.status === '참여 중') {
-                            alert(`현재 [${otherData.name || '이전 층'}]에 참여 중입니다. 이전 층에서 [참여 종료 (완료)]를 누른 뒤 다른 층으로 이동해 신청해 주세요.`);
-                            return;
-                        }
-                    }
+                const now = getSyncedCurrentTime();
+                const openMin = Number(openBeforeMin ?? 30);
+                const diffMin = (now.getTime() - targetTs) / (1000 * 60);
+                if (diffMin < -openMin) {
+                    alert(`보스타임 ${openMin}분 전 [참여버튼]이 활성화 됩니다`);
+                    return;
                 }
-            }
 
-            // 전체 미마감 슬롯의 미종료 인원이 새 보스 참여 시 차단 대신 안내 메시지 표출
-            const allCandidates = getAllSortedCandidatesForNow(now);
-            for (const cand of allCandidates) {
-                if (cand.slotKey === slotKey) continue;
-                if (cand.isOman && Array.isArray(cand.omanFloorSlots)) {
-                    for (const fl of cand.omanFloorSlots) {
-                        if (fl.slotKey === slotKey) continue;
-                        if (!isOmanFloorClosed(cand.monthKey, fl.slotKey)) {
-                            const fObj = ((attendanceByMonth[cand.monthKey] || {})[fl.slotKey]) || {};
-                            const myP = (fObj.participants || {})[currentUser.id];
-                            if (myP && !myP.optOutLocked && myP.status === '참여 중') {
-                                alert(`이전 보스(${fl.fullName})가 아직 마감되지 않았으며 참여 종료가 누르지 않은 상태입니다. 필요 시 이전 보스의 참여 종료 버튼을 눌러 주세요.`);
-                                break;
+                // 오만의 탑 동시 참여 불가: 이미 다른 층에 '참여 중'이라면 이전 층 참여 완료 후 이동 안내
+                if (slotKey.includes('_oman_')) {
+                    const datePrefix = slotKey.split('_oman_')[0] + '_oman_';
+                    const monthObj = attendanceByMonth[monthKey] || {};
+                    for (const [otherKey, otherData] of Object.entries(monthObj)) {
+                        if (otherKey.startsWith(datePrefix) && otherKey !== slotKey && otherData && otherData.participants) {
+                            const myOtherP = otherData.participants[currentUser.id];
+                            if (myOtherP && !myOtherP.optOutLocked && myOtherP.status === '참여 중') {
+                                alert(`현재 [${otherData.name || '이전 층'}]에 참여 중입니다. 이전 층에서 [참여 종료 (완료)]를 누른 뒤 다른 층으로 이동해 신청해 주세요.`);
+                                return;
                             }
                         }
                     }
-                } else if (!isSlotCompletedState(cand, now)) {
-                    const sObj = getSlotDataObj(cand);
-                    const myP = (sObj.participants || {})[currentUser.id];
-                    if (myP && !myP.optOutLocked && myP.status === '참여 중') {
-                        alert(`이전 보스(${cand.name})가 아직 마감되지 않았으며 참여 종료가 누르지 않은 상태입니다. 필요 시 이전 보스의 참여 종료 버튼을 눌러 주세요.`);
-                        break;
+                }
+
+                // 전체 미마감 슬롯의 미종료 인원이 새 보스 참여 시 차단 대신 안내 메시지 표출
+                const allCandidates = getAllSortedCandidatesForNow(now);
+                for (const cand of allCandidates) {
+                    if (cand.slotKey === slotKey) continue;
+                    if (cand.isOman && Array.isArray(cand.omanFloorSlots)) {
+                        for (const fl of cand.omanFloorSlots) {
+                            if (fl.slotKey === slotKey) continue;
+                            if (!isOmanFloorClosed(cand.monthKey, fl.slotKey)) {
+                                const fObj = ((attendanceByMonth[cand.monthKey] || {})[fl.slotKey]) || {};
+                                const myP = (fObj.participants || {})[currentUser.id];
+                                if (myP && !myP.optOutLocked && myP.status === '참여 중') {
+                                    alert(`이전 보스(${fl.fullName})가 아직 마감되지 않았으며 참여 종료가 누르지 않은 상태입니다. 필요 시 이전 보스의 참여 종료 버튼을 눌러 주세요.`);
+                                    break;
+                                }
+                            }
+                        }
+                    } else if (!isSlotCompletedState(cand, now)) {
+                        const sObj = getSlotDataObj(cand);
+                        const myP = (sObj.participants || {})[currentUser.id];
+                        if (myP && !myP.optOutLocked && myP.status === '참여 중') {
+                            alert(`이전 보스(${cand.name})가 아직 마감되지 않았으며 참여 종료가 누르지 않은 상태입니다. 필요 시 이전 보스의 참여 종료 버튼을 눌러 주세요.`);
+                            break;
+                        }
                     }
                 }
-            }
 
-            const slotSnap = await get(ref(db, `attendance/${monthKey}/${slotKey}`));
-            if (slotSnap.exists()) {
-                const sData = slotSnap.val();
-                const parts = sData.participants || {};
-                const myExisting = parts[currentUser.id];
-                if (myExisting && myExisting.optOutLocked) {
+                const cachedSlot = (attendanceByMonth[monthKey] || {})[slotKey] || {};
+                const cachedMyExisting = (cachedSlot.participants || {})[currentUser.id];
+                if (cachedMyExisting && cachedMyExisting.optOutLocked) {
                     alert("이미 완료된 일정은 다시 참여가 불가하니 신중히 선택해주세요. 취소 후에는 해당 타임에 다시 참여할 수 없습니다.");
                     return;
                 }
-                const validP = Object.values(parts).filter(p => p && p.name !== 'admin' && !p.optOutLocked);
-                const compP = validP.filter(p => p.status && p.status.includes("참여 완료"));
-                const isAdminReopened = Boolean(sData.reopenedManual || sData.reopenedByAdmin);
-                const isSmallAllClosed = (!isAdminReopened && validP.length >= 1 && validP.length <= 3 && compP.length === validP.length);
-                const isMajorityClosed = (!isAdminReopened && validP.length >= 4 && compP.length >= Math.ceil(validP.length / 2));
-                const is3hExpired = (!isAdminReopened && targetTs > 0 && now.getTime() >= targetTs + 3 * 60 * 60 * 1000);
-                if (sData.isClosed || isSmallAllClosed || isMajorityClosed || is3hExpired) {
+                const cachedValidP = Object.values(cachedSlot.participants || {}).filter(p => p && p.name !== 'admin' && !p.optOutLocked);
+                const cachedCompP = cachedValidP.filter(p => p.status && p.status.includes("참여 완료"));
+                const cachedAdminReopened = Boolean(cachedSlot.reopenedManual || cachedSlot.reopenedByAdmin);
+                if (cachedSlot.isClosed || (!cachedAdminReopened && cachedValidP.length >= 1 && cachedValidP.length <= 3 && cachedCompP.length === cachedValidP.length) || (!cachedAdminReopened && cachedValidP.length >= 4 && cachedCompP.length >= Math.ceil(cachedValidP.length / 2)) || (!cachedAdminReopened && targetTs > 0 && now.getTime() >= targetTs + 3 * 60 * 60 * 1000)) {
                     alert("해당 일정은 완료되어 더 이상 참여할 수 없습니다.");
                     return;
                 }
-            }
 
-            const kp = getKSTParts(now.getTime());
-            const timeStr = `${String(kp.hour).padStart(2, '0')}:${String(kp.minute).padStart(2, '0')}:${String(kp.second).padStart(2, '0')}`;
-            
-            const score = resolveSlotScore(slotKey, bossName);
+                const kp = getKSTParts(now.getTime());
+                const timeStr = `${String(kp.hour).padStart(2, '0')}:${String(kp.minute).padStart(2, '0')}:${String(kp.second).padStart(2, '0')}`;
+                const score = resolveSlotScore(slotKey, bossName);
+                const finalStartTime = (cachedMyExisting && cachedMyExisting.startTime) ? cachedMyExisting.startTime : timeStr;
+                const finalStartTs = (cachedMyExisting && Number(cachedMyExisting.timestamp) > 0) ? Number(cachedMyExisting.timestamp) : kp.epochMs;
 
-            const prevMyPart = (slotSnap.exists() && slotSnap.val().participants && slotSnap.val().participants[currentUser.id])
-                ? slotSnap.val().participants[currentUser.id]
-                : null;
-            const finalStartTime = (prevMyPart && prevMyPart.startTime) ? prevMyPart.startTime : timeStr;
-            const finalStartTs = (prevMyPart && Number(prevMyPart.timestamp) > 0) ? Number(prevMyPart.timestamp) : kp.epochMs;
-            const myJoinObj = {
-                name: currentUser.name,
-                status: "참여 중",
-                startTime: finalStartTime,
-                endTime: "",
-                score: score,
-                optOutLocked: false,
-                timestamp: finalStartTs
-            };
+                const myJoinObj = {
+                    name: currentUser.name,
+                    status: "참여 중",
+                    startTime: finalStartTime,
+                    endTime: "",
+                    score: score,
+                    optOutLocked: false,
+                    timestamp: finalStartTs
+                };
 
-            await update(ref(db), {
-                [`attendance/${monthKey}/${slotKey}/name`]: bossName,
-                [`attendance/${monthKey}/${slotKey}/targetTimestamp`]: targetTs,
-                [`attendance/${monthKey}/${slotKey}/participants/${currentUser.id}`]: myJoinObj
-            });
-            if (!attendanceByMonth[monthKey]) attendanceByMonth[monthKey] = {};
-            if (!attendanceByMonth[monthKey][slotKey]) attendanceByMonth[monthKey][slotKey] = {};
-            if (!attendanceByMonth[monthKey][slotKey].participants) attendanceByMonth[monthKey][slotKey].participants = {};
-            attendanceByMonth[monthKey][slotKey].name = bossName;
-            attendanceByMonth[monthKey][slotKey].targetTimestamp = targetTs;
-            attendanceByMonth[monthKey][slotKey].participants[currentUser.id] = myJoinObj;
+                // 낙관적 로컬 반영 + localStorage 임시 보관 큐 기록
+                if (!attendanceByMonth[monthKey]) attendanceByMonth[monthKey] = {};
+                if (!attendanceByMonth[monthKey][slotKey]) attendanceByMonth[monthKey][slotKey] = {};
+                if (!attendanceByMonth[monthKey][slotKey].participants) attendanceByMonth[monthKey][slotKey].participants = {};
+                attendanceByMonth[monthKey][slotKey].name = bossName;
+                attendanceByMonth[monthKey][slotKey].targetTimestamp = targetTs;
+                attendanceByMonth[monthKey][slotKey].participants[currentUser.id] = myJoinObj;
 
-            populateBonusCheckSlotSelect();
-            populateRetroSlotOptions();
-            updateDashboard(true);
-            loadRankingData();
+                const opObj = {
+                    opType: "join",
+                    monthKey,
+                    slotKey,
+                    uid: currentUser.id,
+                    bossName,
+                    targetTs,
+                    participantData: myJoinObj
+                };
+                const opId = enqueuePendingDbOp(opObj);
+
+                try {
+                    const res = await executeAtomicSlotParticipantOp(opObj);
+                    removePendingDbOpById(opId);
+                    if (res && res.skippedClosed) {
+                        alert("해당 일정은 완료되어 더 이상 참여할 수 없습니다.");
+                        await _notifyListenersForDomain("attendance", true);
+                        return;
+                    }
+                    if (res && res.skippedLocked) {
+                        alert("이미 취소 완료된 일정은 재참여가 불가합니다.");
+                        await _notifyListenersForDomain("attendance", true);
+                        return;
+                    }
+                    _notifyListenersForDomain("attendance", false);
+                } catch (err) {
+                    console.warn("참여 저장 지연 -> 임시 보관 후 재시도 예약:", err);
+                    schedulePendingDbQueueFlush(3500);
+                }
+
+                populateBonusCheckSlotSelect();
+                populateRetroSlotOptions();
+                updateDashboard(true);
+                loadRankingData();
             } finally {
                 pendingJoinSlots.delete(pendingKey);
                 updateDashboard(true);
@@ -5869,52 +6275,80 @@
 
         window.cancelBossSlot = async function(monthKey, slotKey) {
             if (!currentUser) return;
-            const slotSnap = await get(ref(db, `attendance/${monthKey}/${slotKey}`));
-            if (slotSnap.exists() && slotSnap.val().isClosed) {
+            const cachedSlot = (attendanceByMonth[monthKey] || {})[slotKey] || {};
+            if (cachedSlot.isClosed) {
                 alert("해당 일정은 완료되어 더 이상 참여할 수 없습니다.");
                 return;
             }
-            await remove(ref(db, `attendance/${monthKey}/${slotKey}/participants/${currentUser.id}`));
+            if (cachedSlot.participants && cachedSlot.participants[currentUser.id]) {
+                delete cachedSlot.participants[currentUser.id];
+            }
+            updateDashboard(true);
+
+            const opObj = {
+                opType: "cancel",
+                monthKey,
+                slotKey,
+                uid: currentUser.id
+            };
+            const opId = enqueuePendingDbOp(opObj);
+            try {
+                await executeAtomicSlotParticipantOp(opObj);
+                removePendingDbOpById(opId);
+                _notifyListenersForDomain("attendance", false);
+            } catch (err) {
+                schedulePendingDbQueueFlush(3500);
+            }
             loadRankingData();
         };
 
         window.revertCompletedToOngoing = async function(monthKey, slotKey) {
             if (!currentUser) return;
-            const slotSnap = await get(ref(db, `attendance/${monthKey}/${slotKey}`));
-            if (!slotSnap.exists()) return;
-            const sData = slotSnap.val();
-            if (sData.isClosed) {
+            const cachedSlot = (attendanceByMonth[monthKey] || {})[slotKey] || {};
+            if (cachedSlot.isClosed) {
                 alert("이미 마감 완료된 보스 타임입니다.");
                 return;
             }
-            await update(ref(db, `attendance/${monthKey}/${slotKey}/participants/${currentUser.id}`), {
-                status: "참여 중",
-                endTime: "",
-                endTimestamp: null
-            });
-            updateDashboard();
+            if (cachedSlot.participants && cachedSlot.participants[currentUser.id]) {
+                cachedSlot.participants[currentUser.id].status = "참여 중";
+                cachedSlot.participants[currentUser.id].endTime = "";
+                cachedSlot.participants[currentUser.id].endTimestamp = null;
+            }
+            updateDashboard(true);
+
+            const opObj = {
+                opType: "revert",
+                monthKey,
+                slotKey,
+                uid: currentUser.id
+            };
+            const opId = enqueuePendingDbOp(opObj);
+            try {
+                await executeAtomicSlotParticipantOp(opObj);
+                removePendingDbOpById(opId);
+                _notifyListenersForDomain("attendance", false);
+            } catch (err) {
+                schedulePendingDbQueueFlush(3500);
+            }
             loadRankingData();
         };
 
         window.cancelCompletedBossSlot = async function(monthKey, slotKey) {
             if (!currentUser) return;
             const now = getSyncedCurrentTime();
-            const slotSnap = await get(ref(db, `attendance/${monthKey}/${slotKey}`));
-            if (slotSnap.exists()) {
-                const sData = slotSnap.val();
-                const targetTs = sData.targetTimestamp;
-                if (targetTs) {
-                    const allCandidates = getAllSortedCandidatesForNow(now);
-                    for (const c of allCandidates) {
-                        if (c.time.getTime() > Number(targetTs)) {
-                            const nextOpenMin = Number(c.openBeforeMin ?? 30);
-                            const nextOpenTs = c.time.getTime() - nextOpenMin * 60 * 1000;
-                            if (now.getTime() >= nextOpenTs) {
-                                alert("다음 보스 타임이 오픈되어 완료된 일정의 참여 취소가 마감되었습니다.");
-                                return;
-                            }
-                            break;
+            const cachedSlot = (attendanceByMonth[monthKey] || {})[slotKey] || {};
+            const targetTs = cachedSlot.targetTimestamp;
+            if (targetTs) {
+                const allCandidates = getAllSortedCandidatesForNow(now);
+                for (const c of allCandidates) {
+                    if (c.time.getTime() > Number(targetTs)) {
+                        const nextOpenMin = Number(c.openBeforeMin ?? 30);
+                        const nextOpenTs = c.time.getTime() - nextOpenMin * 60 * 1000;
+                        if (now.getTime() >= nextOpenTs) {
+                            alert("다음 보스 타임이 오픈되어 완료된 일정의 참여 취소가 마감되었습니다.");
+                            return;
                         }
+                        break;
                     }
                 }
             }
@@ -5922,7 +6356,7 @@
             const confirmMsg = "이미 완료된 일정은 다시 참여가 불가하니 신중히 선택해주세요. 취소 후에는 해당 타임에 다시 참여할 수 없습니다.\n\n참여를 취소하시겠습니까?";
             if (!confirm(confirmMsg)) return;
 
-            await set(ref(db, `attendance/${monthKey}/${slotKey}/participants/${currentUser.id}`), {
+            const cancelObj = {
                 name: currentUser.name,
                 status: "참여 취소",
                 startTime: "",
@@ -5930,12 +6364,33 @@
                 score: 0,
                 optOutLocked: true,
                 timestamp: now.getTime()
-            });
+            };
+            if (!attendanceByMonth[monthKey]) attendanceByMonth[monthKey] = {};
+            if (!attendanceByMonth[monthKey][slotKey]) attendanceByMonth[monthKey][slotKey] = {};
+            if (!attendanceByMonth[monthKey][slotKey].participants) attendanceByMonth[monthKey][slotKey].participants = {};
+            attendanceByMonth[monthKey][slotKey].participants[currentUser.id] = cancelObj;
+            updateDashboard(true);
+
+            const opObj = {
+                opType: "cancel_completed",
+                monthKey,
+                slotKey,
+                uid: currentUser.id,
+                participantData: cancelObj
+            };
+            const opId = enqueuePendingDbOp(opObj);
+            try {
+                await executeAtomicSlotParticipantOp(opObj);
+                removePendingDbOpById(opId);
+                _notifyListenersForDomain("attendance", false);
+            } catch (err) {
+                schedulePendingDbQueueFlush(3500);
+            }
 
             populateBonusCheckSlotSelect();
             populateRetroSlotOptions();
             loadRankingData();
-            updateDashboard();
+            updateDashboard(true);
         };
 
         window.endBossSlot = async function(monthKey, slotKey, targetTsParam) {
@@ -5945,72 +6400,68 @@
             pendingEndSlots.add(pendingKey);
             updateDashboard(true);
             try {
-            const now = getSyncedCurrentTime();
-            const slotSnap = await get(ref(db, `attendance/${monthKey}/${slotKey}`));
-            const sData = slotSnap.exists() ? slotSnap.val() : {};
-            const effectiveTargetTs = Number(sData.targetTimestamp || targetTsParam || 0);
+                const now = getSyncedCurrentTime();
+                const sData = (attendanceByMonth[monthKey] || {})[slotKey] || {};
+                const effectiveTargetTs = Number(sData.targetTimestamp || targetTsParam || 0);
 
-            if (effectiveTargetTs > 0 && now.getTime() < effectiveTargetTs) {
-                alert("보스 정각 이후부터 참여 종료(완료)가 가능합니다.");
-                updateDashboard();
-                return;
-            }
-
-            const myPartData = (sData.participants && sData.participants[currentUser.id]) ? sData.participants[currentUser.id] : null;
-            if (myPartData && myPartData.timestamp) {
-                const joinedMs = Number(myPartData.timestamp);
-                const elapsedSec = Math.floor((now.getTime() - joinedMs) / 1000);
-                if (elapsedSec < 180) {
-                    const remain = 180 - Math.max(0, elapsedSec);
-                    const rMin = String(Math.floor(remain / 60)).padStart(2, '0');
-                    const rSec = String(remain % 60).padStart(2, '0');
-                    alert(`참여 종료는 참여 3분 후 가능 합니다. (남은 시간: ${rMin}:${rSec})`);
-                    updateDashboard();
+                if (effectiveTargetTs > 0 && now.getTime() < effectiveTargetTs) {
+                    alert("보스 정각 이후부터 참여 종료(완료)가 가능합니다.");
+                    updateDashboard(true);
                     return;
                 }
-            }
 
-            const kp = getKSTParts(now.getTime());
-            const timeStr = `${String(kp.hour).padStart(2, '0')}:${String(kp.minute).padStart(2, '0')}:${String(kp.second).padStart(2, '0')}`;
-            const myEndPayload = {
-                name: (myPartData && myPartData.name) ? myPartData.name : currentUser.name,
-                status: "참여 완료",
-                endTime: timeStr,
-                endTimestamp: kp.epochMs
-            };
-            if (myPartData && myPartData.startTime) myEndPayload.startTime = myPartData.startTime;
-            if (myPartData && Number(myPartData.timestamp) > 0) myEndPayload.timestamp = Number(myPartData.timestamp);
-
-            await update(ref(db, `attendance/${monthKey}/${slotKey}/participants/${currentUser.id}`), myEndPayload);
-
-            const refreshedSnap = await get(ref(db, `attendance/${monthKey}/${slotKey}`));
-            if (refreshedSnap.exists()) {
-                const refreshedData = refreshedSnap.val();
-                const parts = refreshedData.participants || {};
-                const validP = Object.entries(parts).filter(([uid, p]) => uid !== 'admin_account' && p && p.name !== 'admin' && !p.optOutLocked);
-                const compP = validP.filter(([uid, p]) => p.status && p.status.includes("참여 완료"));
-                const isAdminReopened = Boolean(refreshedData.reopenedManual || refreshedData.reopenedByAdmin);
-
-                const shouldCloseSmallAll = (!isAdminReopened && validP.length >= 1 && validP.length <= 3 && compP.length === validP.length);
-                const shouldCloseMajority = (!isAdminReopened && validP.length >= 4 && compP.length >= Math.ceil(validP.length / 2));
-
-                if (shouldCloseSmallAll || shouldCloseMajority) {
-                    const closeReason = shouldCloseSmallAll ? "1~3명 전원 참여 완료 마감" : "과반수 참여 완료 마감";
-                    const atomicUpdates = {
-                        [`attendance/${monthKey}/${slotKey}/isClosed`]: true,
-                        [`attendance/${monthKey}/${slotKey}/closedReason`]: closeReason
-                    };
-                    for (const [uid, pData] of validP) {
-                        if (pData.status === "참여 중") {
-                            atomicUpdates[`attendance/${monthKey}/${slotKey}/participants/${uid}/status`] = shouldCloseSmallAll ? "참여 완료 (전원)" : "참여 완료 (과반수)";
-                            atomicUpdates[`attendance/${monthKey}/${slotKey}/participants/${uid}/endTime`] = timeStr;
-                            atomicUpdates[`attendance/${monthKey}/${slotKey}/participants/${uid}/endTimestamp`] = kp.epochMs;
-                        }
+                const myPartData = (sData.participants && sData.participants[currentUser.id]) ? sData.participants[currentUser.id] : null;
+                if (myPartData && myPartData.timestamp) {
+                    const joinedMs = Number(myPartData.timestamp);
+                    const elapsedSec = Math.floor((now.getTime() - joinedMs) / 1000);
+                    if (elapsedSec < 180) {
+                        const remain = 180 - Math.max(0, elapsedSec);
+                        const rMin = String(Math.floor(remain / 60)).padStart(2, '0');
+                        const rSec = String(remain % 60).padStart(2, '0');
+                        alert(`참여 종료는 참여 3분 후 가능 합니다. (남은 시간: ${rMin}:${rSec})`);
+                        updateDashboard(true);
+                        return;
                     }
-                    await update(ref(db), atomicUpdates);
                 }
-            }
-            loadRankingData();
+
+                const kp = getKSTParts(now.getTime());
+                const timeStr = `${String(kp.hour).padStart(2, '0')}:${String(kp.minute).padStart(2, '0')}:${String(kp.second).padStart(2, '0')}`;
+                const myEndPayload = {
+                    name: (myPartData && myPartData.name) ? myPartData.name : currentUser.name,
+                    status: "참여 완료",
+                    endTime: timeStr,
+                    endTimestamp: kp.epochMs
+                };
+                if (myPartData && myPartData.startTime) myEndPayload.startTime = myPartData.startTime;
+                if (myPartData && Number(myPartData.timestamp) > 0) myEndPayload.timestamp = Number(myPartData.timestamp);
+
+                // 낙관적 로컬 반영 + localStorage 임시 보관 큐 기록
+                if (!attendanceByMonth[monthKey]) attendanceByMonth[monthKey] = {};
+                if (!attendanceByMonth[monthKey][slotKey]) attendanceByMonth[monthKey][slotKey] = {};
+                if (!attendanceByMonth[monthKey][slotKey].participants) attendanceByMonth[monthKey][slotKey].participants = {};
+                attendanceByMonth[monthKey][slotKey].participants[currentUser.id] = {
+                    ...(myPartData || {}),
+                    ...myEndPayload
+                };
+
+                const opObj = {
+                    opType: "end",
+                    monthKey,
+                    slotKey,
+                    uid: currentUser.id,
+                    participantData: myEndPayload
+                };
+                const opId = enqueuePendingDbOp(opObj);
+
+                try {
+                    await executeAtomicSlotParticipantOp(opObj);
+                    removePendingDbOpById(opId);
+                    _notifyListenersForDomain("attendance", false);
+                } catch (err) {
+                    console.warn("참여 종료 저장 지연 -> 임시 보관 후 재시도 예약:", err);
+                    schedulePendingDbQueueFlush(3500);
+                }
+                loadRankingData();
             } finally {
                 pendingEndSlots.delete(pendingKey);
                 updateDashboard(true);
@@ -10928,6 +11379,42 @@
             return `<span style="color:#fbd38d; font-size:12px;">${daysAgo}일 전</span>`;
         }
 
+        window.restoreRawMemberState = async function(uid) {
+            if (!isMasterAdmin(currentUser)) {
+                alert("최고관리자 권한이 필요합니다.");
+                return;
+            }
+            const m = membersData[uid];
+            if (!m) return;
+
+            const nameInp = document.getElementById(`raw-name-input-${uid}`);
+            const nextName = nameInp ? nameInp.value.replace(/[\u200B-\u200D\uFEFF]/g, '').trim() : String(m.name || '').trim();
+            if (!nextName) {
+                alert("복구할 캐릭터명을 입력해 주세요.");
+                if (nameInp) nameInp.focus();
+                return;
+            }
+
+            const normNext = normalizeNickname(nextName);
+            const dup = Object.entries(membersData).find(([otherUid, otherM]) => otherUid !== uid && otherM && normalizeNickname(otherM.name) === normNext);
+            if (dup) {
+                if (!confirm(`이미 동일한 닉네임(${dup[1].name}, UID: ${dup[0]})이 존재합니다.\n그래도 [${nextName}] 이름으로 승인 복구하시겠습니까?`)) return;
+            }
+
+            try {
+                await update(ref(db, `members/${uid}`), {
+                    name: nextName,
+                    approved: true,
+                    role: m.role || 'member',
+                    class: m.class || '기사'
+                });
+                alert(`[${nextName}] 계정이 승인 복구되어 혈원 관리 목록에 다시 반영되었습니다.`);
+                forceRefreshAdminData();
+            } catch (err) {
+                alert("계정 복구 중 오류 발생: " + err.message);
+            }
+        };
+
         window.renderRawMembersViewer = function() {
             const tbody = document.getElementById('raw-members-tbody');
             const totalBadge = document.getElementById('raw-member-total-badge');
@@ -10951,16 +11438,22 @@
             });
 
             filteredEntries.sort((a, b) => {
+                const aBroken = (!String(a[1].name || '').trim() || a[1].approved === false) ? 0 : 1;
+                const bBroken = (!String(b[1].name || '').trim() || b[1].approved === false) ? 0 : 1;
+                if (aBroken !== bBroken) return aBroken - bBroken;
                 const lvlA = getRoleLevel(a[1].role || 'member');
                 const lvlB = getRoleLevel(b[1].role || 'member');
                 if (lvlA !== lvlB) return lvlA - lvlB;
                 return (a[1].name || '').localeCompare(b[1].name || '');
             });
 
+            const hiddenCount = allEntries.filter(([uid, m]) => uid !== 'admin_account' && m.name !== 'admin' && (!String(m.name || '').trim() || m.approved === false)).length;
+
             if (totalBadge) {
+                const hiddenNote = hiddenCount > 0 ? ` · 미노출/복구대상 ${hiddenCount}명` : '';
                 totalBadge.innerText = query
-                    ? `검색 인원: ${filteredEntries.length}명 / 전체 ${allEntries.length}명`
-                    : `총 인원: ${allEntries.length}명`;
+                    ? `검색 인원: ${filteredEntries.length}명 / 전체 ${allEntries.length}명${hiddenNote}`
+                    : `총 인원: ${allEntries.length}명${hiddenNote}`;
             }
 
             if (filteredEntries.length === 0) {
@@ -10974,25 +11467,45 @@
             let html = '';
             filteredEntries.forEach(([uid, m]) => {
                 const isProtectedAdmin = uid === 'admin_account' || m.name === 'admin';
-                const statusText = m.approved === false ? '<span style="color:#ecc94b;">승인 대기중</span>' : (m.approved === true ? '<span style="color:#48bb78;">승인됨</span>' : escapeHtml(String(m.approved)));
+                const rawName = String(m.name || '').trim();
+                const isMissingName = !rawName;
+                const isUnapproved = m.approved === false;
+                const needsRecovery = !isProtectedAdmin && (isMissingName || isUnapproved);
+
+                const statusText = isUnapproved
+                    ? '<span style="color:#ecc94b; font-weight:bold;">승인 대기/해제 (미노출)</span>'
+                    : (m.approved === true ? '<span style="color:#48bb78;">승인됨</span>' : escapeHtml(String(m.approved)));
                 const safeUid = escapeAttr(uid);
-                const safeNameAttr = escapeAttr(m.name || uid);
-                const isDup = (normCountMap[normalizeNickname(m.name)] || 0) > 1;
+                const safeNameAttr = escapeAttr(rawName || uid);
+                const isDup = rawName && (normCountMap[normalizeNickname(rawName)] || 0) > 1;
                 const dupBadge = isDup ? ` <span style="background:#c53030; color:#fff; font-size:10px; padding:1px 5px; border-radius:4px; margin-left:4px;">중복</span>` : '';
+                const missingBadge = isMissingName ? ` <span style="background:#d69e2e; color:#0d0918; font-size:10px; padding:1px 5px; border-radius:4px; margin-left:4px; font-weight:bold;">이름 누락</span>` : '';
                 const lastActivityHtml = formatLastActivityBadge(lastActivityMap[uid], nowEpoch);
 
+                const nameCellHtml = isProtectedAdmin
+                    ? `<span style="font-weight: bold; color: #d6bcfa;">${escapeHtml(rawName || '-')}</span>`
+                    : `<div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                           <input type="text" id="raw-name-input-${safeUid}" class="admin-input" value="${escapeAttr(rawName)}" placeholder="캐릭터명 입력" style="width: 115px; padding: 4px 7px; font-size: 12px; min-height: 30px; ${isMissingName ? 'border-color:#ecc94b;' : ''}">
+                           ${missingBadge}${dupBadge}
+                       </div>`;
+
+                const actionBtnsHtml = isProtectedAdmin
+                    ? '<span style="font-size: 11px; color: #718096;">시스템 보호</span>'
+                    : `<div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+                           <button type="button" class="btn-sm ${needsRecovery ? 'success' : 'secondary'}" style="padding: 4px 8px; font-size: 11px; min-height: 30px; white-space:nowrap;" onclick="restoreRawMemberState('${safeUid}')">${needsRecovery ? '✅ 승인·이름 복구' : '이름 저장'}</button>
+                           <button type="button" class="btn-sm danger" style="padding: 4px 8px; font-size: 11px; min-height: 30px; white-space:nowrap;" onclick="hardDeleteRawMember('${safeUid}', '${safeNameAttr}')">DB 영구삭제</button>
+                       </div>`;
+
                 html += `
-                    <tr class="${isDup ? 'dup-member-row' : ''}">
+                    <tr class="${isDup || needsRecovery ? 'dup-member-row' : ''}">
                         <td style="font-size: 11px; color: #a0aec0; font-family: monospace;">${escapeHtml(uid)}</td>
-                        <td style="font-weight: bold; color: #d6bcfa;">${escapeHtml(m.name || '-')}${dupBadge}</td>
+                        <td>${nameCellHtml}</td>
                         <td style="color: #b794f4;">${escapeHtml(m.class || '기사')}</td>
                         <td style="color: #fbd38d; font-family: monospace; font-weight: bold;">${escapeHtml(m.code || '-')}</td>
                         <td>${statusText}</td>
                         <td>${escapeHtml(m.role || 'member')}</td>
                         <td>${lastActivityHtml}</td>
-                        <td>
-                            ${!isProtectedAdmin ? `<button class="btn-sm danger" style="padding: 4px 8px; font-size: 11px;" onclick="hardDeleteRawMember('${safeUid}', '${safeNameAttr}')">DB 영구삭제</button>` : '<span style="font-size: 11px; color: #718096;">시스템 보호</span>'}
-                        </td>
+                        <td>${actionBtnsHtml}</td>
                     </tr>
                 `;
             });
