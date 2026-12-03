@@ -9,6 +9,62 @@
     <!-- Tesseract.js (디스코드 참여자 캡처 이미지 OCR 인식용) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <style>
+        :root {
+            --bg-base: #0d0918;
+            --bg-sidebar: #120d22;
+            --bg-panel: #18122d;
+            --bg-card-top: #1b1433;
+            --bg-card-bot: #151029;
+            --bg-completed-top: #140f26;
+            --bg-completed-bot: #100b1e;
+            --border-base: #44337a;
+            --border-subtle: #2a1f4e;
+            --text-primary: #ffffff;
+            --text-accent: #d6bcfa;
+            --text-muted: #a0aec0;
+
+            /* 메인타임: 코랄 오렌지 / 오만의 탑: 골드 / 공성전: 레드 / 유동 일정: 블루 */
+            --type-main-border: #ff7f50;
+            --type-main-glow: rgba(255, 127, 80, 0.22);
+            --type-main-banner-border: rgba(255, 127, 80, 0.55);
+            --type-main-row-bg: linear-gradient(90deg, rgba(255, 127, 80, 0.22) 0%, rgba(255, 127, 80, 0.08) 100%);
+            --type-main-row-border: rgba(255, 127, 80, 0.42);
+            --type-main-score: #ff9e7a;
+            --type-main-tag-bg: #e86a3c;
+            --type-main-tag-fg: #ffffff;
+
+            --type-oman-border: #d69e2e;
+            --type-oman-glow: rgba(214, 158, 46, 0.22);
+            --type-oman-banner-border: rgba(214, 158, 46, 0.58);
+            --type-oman-row-bg: linear-gradient(90deg, rgba(214, 158, 46, 0.22) 0%, rgba(214, 158, 46, 0.08) 100%);
+            --type-oman-row-border: rgba(214, 158, 46, 0.42);
+            --type-oman-score: #fbd38d;
+            --type-oman-tag-bg: #d69e2e;
+            --type-oman-tag-fg: #120d22;
+
+            --type-siege-border: #e53e3e;
+            --type-siege-glow: rgba(229, 62, 62, 0.24);
+            --type-siege-banner-border: rgba(229, 62, 62, 0.58);
+            --type-siege-row-bg: linear-gradient(90deg, rgba(229, 62, 62, 0.24) 0%, rgba(229, 62, 62, 0.09) 100%);
+            --type-siege-row-border: rgba(229, 62, 62, 0.45);
+            --type-siege-score: #feb2b2;
+            --type-siege-tag-bg: #e53e3e;
+            --type-siege-tag-fg: #ffffff;
+
+            --type-custom-border: #4299e1;
+            --type-custom-glow: rgba(66, 153, 225, 0.22);
+            --type-custom-banner-border: rgba(66, 153, 225, 0.55);
+            --type-custom-row-bg: linear-gradient(90deg, rgba(66, 153, 225, 0.22) 0%, rgba(66, 153, 225, 0.08) 100%);
+            --type-custom-row-border: rgba(66, 153, 225, 0.42);
+            --type-custom-score: #90cdf4;
+            --type-custom-tag-bg: #3182ce;
+            --type-custom-tag-fg: #ffffff;
+
+            --type-fixed-border: #805ad5;
+            --type-fixed-glow: rgba(128, 90, 213, 0.20);
+            --type-fixed-banner-border: rgba(128, 90, 213, 0.48);
+            --type-fixed-score: #b794f4;
+        }
         *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body { max-width: 100%; overflow-x: clip; }
         body { background-color: #0d0918; color: white; font-family: 'Malgun Gothic', 'Segoe UI', sans-serif; margin: 0; padding: 0; min-height: 100vh; padding-bottom: 70px; }
@@ -680,6 +736,82 @@
         .loot-hr-3 { background: rgba(237, 137, 54, 0.20); color: #fbd38d; border: 1px solid rgba(237, 137, 54, 0.48); }
         .loot-hr-4 { background: rgba(237, 100, 166, 0.20); color: #fbb6ce; border: 1px solid rgba(237, 100, 166, 0.48); }
         .loot-hr-5 { background: rgba(56, 178, 172, 0.20); color: #81e6d9; border: 1px solid rgba(56, 178, 172, 0.48); }
+    
+        .boss-card {
+            background: linear-gradient(180deg, var(--bg-card-top) 0%, var(--bg-card-bot) 100%);
+            border: 1.5px solid var(--type-fixed-border);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 16px var(--type-fixed-glow);
+        }
+        .boss-card.main-card {
+            border-color: var(--type-main-border) !important;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 20px var(--type-main-glow) !important;
+        }
+        .boss-card.oman-card {
+            border-color: var(--type-oman-border) !important;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 20px var(--type-oman-glow) !important;
+        }
+        .boss-card.siege-card {
+            border-color: var(--type-siege-border) !important;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 20px var(--type-siege-glow) !important;
+        }
+        .boss-card.custom-card {
+            border: 1.5px solid var(--type-custom-border) !important;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 20px var(--type-custom-glow) !important;
+        }
+        .boss-card.completed-card {
+            background: linear-gradient(180deg, var(--bg-completed-top) 0%, var(--bg-completed-bot) 100%) !important;
+            opacity: 0.94;
+        }
+        .boss-card.completed-card.ongoing-card { border-color: var(--type-fixed-border) !important; }
+        .boss-card.completed-card.main-card { border-color: var(--type-main-border) !important; }
+        .boss-card.completed-card.oman-card { border-color: var(--type-oman-border) !important; }
+        .boss-card.completed-card.siege-card { border-color: var(--type-siege-border) !important; }
+        .boss-card.completed-card.custom-card { border: 1.5px solid var(--type-custom-border) !important; }
+
+        .boss-card.main-card .boss-banner {
+            border-color: var(--type-main-banner-border) !important;
+            box-shadow: 0 0 18px var(--type-main-glow) !important;
+        }
+        .boss-card.oman-card .boss-banner {
+            border-color: var(--type-oman-banner-border) !important;
+            box-shadow: 0 0 18px var(--type-oman-glow) !important;
+        }
+        .boss-card.siege-card .boss-banner {
+            border-color: var(--type-siege-banner-border) !important;
+            box-shadow: 0 0 18px var(--type-siege-glow) !important;
+        }
+        .boss-card.custom-card .boss-banner {
+            border-color: var(--type-custom-banner-border) !important;
+            box-shadow: 0 0 18px var(--type-custom-glow) !important;
+        }
+
+        .badge-type-chip.main { background: var(--type-main-tag-bg); color: var(--type-main-tag-fg); border-color: var(--type-main-border); }
+        .badge-type-chip.oman { background: var(--type-oman-tag-bg); color: var(--type-oman-tag-fg); border-color: #ecc94b; }
+        .badge-type-chip.siege { background: var(--type-siege-tag-bg); color: var(--type-siege-tag-fg); border-color: #fc8181; }
+        .badge-type-chip.custom { background: var(--type-custom-tag-bg); color: var(--type-custom-tag-fg); border-color: #90cdf4; }
+
+        .sched-table tr.main-time-row { background: var(--type-main-row-bg) !important; font-weight: bold; }
+        .sched-table tr.main-time-row td { color: #ffedd5 !important; border-bottom: 1px solid var(--type-main-row-border) !important; }
+        .sched-table tr.main-time-row td.score-cell { color: var(--type-main-score) !important; }
+
+        .sched-table tr.oman-time-row { background: var(--type-oman-row-bg) !important; font-weight: bold; }
+        .sched-table tr.oman-time-row td { color: #fefcbf !important; border-bottom: 1px solid var(--type-oman-row-border) !important; }
+        .sched-table tr.oman-time-row td.score-cell { color: var(--type-oman-score) !important; }
+
+        .sched-table tr.siege-row { background: var(--type-siege-row-bg) !important; font-weight: bold; }
+        .sched-table tr.siege-row td { color: #fed7d7 !important; border-bottom: 1px solid var(--type-siege-row-border) !important; }
+        .sched-table tr.siege-row td.score-cell { color: var(--type-siege-score) !important; }
+
+        .sched-table tr.custom-time-row { background: var(--type-custom-row-bg) !important; font-weight: bold; }
+        .sched-table tr.custom-time-row td { color: #ebf8ff !important; border-bottom: 1px solid var(--type-custom-row-border) !important; }
+        .sched-table tr.custom-time-row td.score-cell { color: var(--type-custom-score) !important; }
+
+        .tag-main { background: var(--type-main-tag-bg) !important; color: var(--type-main-tag-fg) !important; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: bold; display: inline-block; }
+        .tag-oman { background: var(--type-oman-tag-bg) !important; color: var(--type-oman-tag-fg) !important; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: bold; display: inline-block; }
+        .tag-siege { background: var(--type-siege-tag-bg) !important; color: var(--type-siege-tag-fg) !important; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: bold; display: inline-block; }
+        .tag-custom { background: var(--type-custom-tag-bg) !important; color: var(--type-custom-tag-fg) !important; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: bold; display: inline-block; }
+        .score-cell { color: var(--type-fixed-score); font-weight: bold; }
+
     </style>
 </head>
 <body>
@@ -3653,24 +3785,31 @@
                 if (savedSession) {
                     try {
                         const parsed = JSON.parse(savedSession);
-                        const normSavedName = normalizeNickname(parsed.name || '');
-                        let matchedEntry = null;
-                        if (parsed.id && membersData[parsed.id]) {
-                            matchedEntry = [parsed.id, membersData[parsed.id]];
-                        } else if (parsed.id) {
-                            const latestSnap = await get(ref(db, `members/${parsed.id}`));
-                            if (latestSnap.exists()) matchedEntry = [parsed.id, latestSnap.val()];
-                        }
-                        if (!matchedEntry && normSavedName) {
-                            matchedEntry = Object.entries(membersData).find(([, m]) => m && normalizeNickname(m.name) === normSavedName) || null;
-                        }
-                        if (matchedEntry && String(matchedEntry[1].code) === String(parsed.code) && matchedEntry[1].approved !== false) {
-                            loginSuccess({ id: matchedEntry[0], ...matchedEntry[1] });
-                        } else if (parsed.name === 'admin' && String(parsed.code) === '0004') {
-                            loginSuccess({ id: 'admin_account', name: 'admin', code: '0004', role: 'master', approved: true, class: '군주' });
+                        if (parsed && typeof parsed === 'object') {
+                            const normSavedName = normalizeNickname(parsed.name || '');
+                            let matchedEntry = null;
+                            if (parsed.id && membersData[parsed.id]) {
+                                matchedEntry = [parsed.id, membersData[parsed.id]];
+                            } else if (parsed.id) {
+                                const latestSnap = await get(ref(db, `members/${parsed.id}`));
+                                if (latestSnap.exists() && latestSnap.val()) {
+                                    matchedEntry = [parsed.id, latestSnap.val()];
+                                }
+                            }
+                            if (!matchedEntry && normSavedName) {
+                                matchedEntry = Object.entries(membersData).find(([, m]) => m && normalizeNickname(m.name) === normSavedName) || null;
+                            }
+                            if (matchedEntry && matchedEntry[1] && String(matchedEntry[1].code) === String(parsed.code) && matchedEntry[1].approved !== false) {
+                                loginSuccess({ id: matchedEntry[0], ...matchedEntry[1] });
+                            } else if (parsed.name === 'admin' && String(parsed.code) === '0004') {
+                                loginSuccess({ id: 'admin_account', name: 'admin', code: '0004', role: 'master', approved: true, class: '군주' });
+                            } else {
+                                localStorage.removeItem('fury_session');
+                            }
                         }
                     } catch (sessionErr) {
                         console.error("자동 로그인 세션 복원 오류:", sessionErr);
+                        localStorage.removeItem('fury_session');
                     }
                 }
 
@@ -5340,7 +5479,16 @@
             let statusDesc = "";
             let statusColor = "#ecc94b";
             let buttonsHtml = "";
-            let cardStateClass = activeSched.name.includes("메인타임") ? "main-card" : "ongoing-card";
+            let cardStateClass = "ongoing-card";
+            if (activeSched.isCustom) {
+                cardStateClass = "custom-card";
+            } else if (sched.isOman || activeSched.name.includes("오만의 탑") || activeSched.name.includes("오만")) {
+                cardStateClass = "oman-card";
+            } else if (activeSched.name.includes("공성전")) {
+                cardStateClass = "siege-card";
+            } else if (activeSched.name.includes("메인타임")) {
+                cardStateClass = "main-card";
+            }
 
             const encMonth = escapeAttr(activeSched.monthKey);
             const encSlot = escapeAttr(activeSched.slotKey);
@@ -5518,8 +5666,14 @@
             }
 
             const cardTypeLabel = activeSched.isCustom
-                ? `<span class="badge-type-chip custom">운영진 추가 유동 일정</span>`
-                : `<span class="badge-type-chip fixed">정규 고정 일정</span>`;
+                ? `<span class="badge-type-chip custom">유동 일정</span>`
+                : ((sched.isOman || activeSched.name.includes("오만의 탑") || activeSched.name.includes("오만"))
+                    ? `<span class="badge-type-chip oman">오만의 탑</span>`
+                    : (activeSched.name.includes("공성전")
+                        ? `<span class="badge-type-chip siege">공성전</span>`
+                        : (activeSched.name.includes("메인타임")
+                            ? `<span class="badge-type-chip main">★ 메인타임</span>`
+                            : `<span class="badge-type-chip fixed">정규 고정 일정</span>`)));
 
             const bossImgSrc = escapeAttr(getBossImageForName(activeSched.name));
             const fallbackSvg = getFallbackBossSvg(activeSched.name);
@@ -6611,15 +6765,23 @@
                     const mm = String(fcKp.minute).padStart(2, '0');
                     const pureTitle = fc.pureTitle || fc.name.replace(/^\d{2}:\d{2}\s*/, '');
                     const openMin = Number(fc.openBeforeMin ?? 30);
+                    const fcTypeHtml = pureTitle.includes("메인타임")
+                        ? `<span class="tag-main">★ 메인타임</span>`
+                        : (pureTitle.includes("공성전")
+                            ? `<span class="tag-siege">공성전</span>`
+                            : `<span class="tag-fixed">정규 고정</span>`);
+                    const fcRowClass = pureTitle.includes("메인타임")
+                        ? "main-time-row"
+                        : (pureTitle.includes("공성전") ? "siege-row" : "");
                     candidates.push({
                         schedRef: fc,
                         time: fc.time,
                         timeStr: `${hh}:${mm}`,
                         title: pureTitle,
                         score: getScoreForBossName(pureTitle),
-                        typeHtml: pureTitle.includes("메인타임") ? `<span class="tag-main">★ 메인타임</span>` : (pureTitle.includes("공성전") ? `<span class="tag-siege">일요일 고정</span>` : `<span class="tag-fixed">정규 고정</span>`),
+                        typeHtml: fcTypeHtml,
                         note: pureTitle.includes("메인타임") ? `혈맹 최우선 필수 참여 (${openMin}분 전 오픈)` : `보스타임 ${openMin}분 전 오픈 ~ 완료 시 마감`,
-                        rowClass: pureTitle.includes("메인타임") ? "main-time-row" : (pureTitle.includes("공성전") ? "siege-row" : "")
+                        rowClass: fcRowClass
                     });
                 });
             }
@@ -6641,9 +6803,9 @@
                         timeStr: `${hh}:${mm}`,
                         title: '오만의 탑 (층별 선택)',
                         score: scoreRange,
-                        typeHtml: `<span class="tag-fixed" style="background:#553c9a; color:#e9d8fd;">오만의 탑</span>`,
+                        typeHtml: `<span class="tag-oman">오만의 탑</span>`,
                         note: `보스타임 ${openMin}분 전 오픈 · 층별 탭 순차 참여`,
-                        rowClass: ""
+                        rowClass: "oman-time-row"
                     });
                 });
             }
@@ -6665,7 +6827,7 @@
                     score: sc,
                     typeHtml: `<span class="tag-custom">유동 일정</span>`,
                     note: `보스타임 ${openMin}분 전 오픈 ~ 완료 시 마감`,
-                    rowClass: ""
+                    rowClass: "custom-time-row"
                 });
             });
 
@@ -6711,23 +6873,20 @@
                     let finalRowClass = r.rowClass;
                     let finalTypeHtml = r.typeHtml;
 
+                    const categoryRowTint = r.rowClass || "";
                     if (diffMin >= -openMin) {
                         if (isCompleted) {
-                            finalRowClass = "completed-slot-row";
+                            finalRowClass = `completed-slot-row ${categoryRowTint}`.trim();
                             finalTypeHtml = `<span class="tag-done">진행 완료</span>`;
                         } else {
-                            if (r.rowClass.includes('main-time-row')) {
-                                finalRowClass = "main-time-row";
-                            } else {
-                                finalRowClass = "ongoing-row";
-                            }
+                            finalRowClass = `ongoing-row ${categoryRowTint}`.trim();
                             finalTypeHtml = `<span class="tag-ongoing">진행 중</span>`;
                         }
                     } else if (idx === firstUpcomingIdx) {
-                        if (!r.rowClass.includes('main-time-row')) {
-                            finalRowClass = "next-upcoming-row";
-                        }
+                        finalRowClass = `next-upcoming-row ${categoryRowTint}`.trim();
                         finalTypeHtml = `<span class="tag-next">진행 예정</span>`;
+                    } else {
+                        finalRowClass = categoryRowTint;
                     }
 
                     html += `
@@ -6735,7 +6894,7 @@
                             <td style="font-weight: bold;">${datePrefix}${r.timeStr}</td>
                             <td>${finalTypeHtml}</td>
                             <td>${escapeHtml(r.title)}</td>
-                            <td style="color: #b794f4; font-weight: bold;">${r.score}점</td>
+                            <td class="score-cell">${r.score}점</td>
                             <td style="font-size: 12px; color: #cbd5e0;">${escapeHtml(r.note)}</td>
                         </tr>
                     `;
