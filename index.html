@@ -3213,7 +3213,6 @@
             lastBonusFetchTs = nowMs;
             return allBonusCache;
         }
-        let preSignupsBySlot = {};
         let subscribedMonths = {};
         let isSignupMode = false;
         let currentNotice = { text: "", deadline: 0, id: "" };
@@ -3256,10 +3255,6 @@
                 populateRetroSlotOptions();
                 updateDashboard();
                 loadRankingData();
-            });
-            onValue(ref(db, `pre_signups/${monthKey}`), (snap) => {
-                preSignupsBySlot[monthKey] = snap.val() || {};
-                updateDashboard();
             });
         }
 
@@ -5232,17 +5227,24 @@
             if (openOngoingList.length > 0) {
                 const latestOpenTs = openOngoingList[0].time.getTime();
                 const currentOpenCards = openOngoingList.filter(it => it.time.getTime() === latestOpenTs);
+                const openCustomCards = openOngoingList.filter(it => it.isCustom);
                 const olderUnfinishedCards = openOngoingList.filter(it => {
                     if (it.time.getTime() >= latestOpenTs) return false;
                     if (myUid && isUserOngoingInSlot(it, myUid)) return true;
                     return !(myUid && isUserCompletedInSlot(it, myUid));
                 });
 
-                if (olderUnfinishedCards.length > 0) {
-                    primaryCards = [...olderUnfinishedCards.slice(0, 1), ...currentOpenCards].slice(0, 2);
+                let combinedOpen = [];
+                if (openCustomCards.length > 0) {
+                    const nonCustomCurrent = currentOpenCards.filter(it => !it.isCustom);
+                    const nonCustomOlder = olderUnfinishedCards.filter(it => !it.isCustom);
+                    combinedOpen = [...nonCustomCurrent, ...openCustomCards, ...nonCustomOlder];
+                } else if (olderUnfinishedCards.length > 0) {
+                    combinedOpen = [...olderUnfinishedCards.slice(0, 1), ...currentOpenCards];
                 } else {
-                    primaryCards = currentOpenCards.slice(0, 2);
+                    combinedOpen = [...currentOpenCards];
                 }
+                primaryCards = combinedOpen.slice(0, 2);
                 nextScheduled = upcomingWaitingList.length > 0 ? upcomingWaitingList[0] : null;
             } else {
                 // 진행 중인 슬롯이 없을 때는 완료된 직전 카드만 유지하고, 아직 오픈 전인 다음 슬롯은 카드가 아니라 하단 '다음 보스' 안내로만 표시
@@ -5288,12 +5290,6 @@
         function getSlotDataObj(sched) {
             const monthObj = attendanceByMonth[sched.monthKey] || {};
             return monthObj[sched.slotKey] || (sched.legacySlotKey ? monthObj[sched.legacySlotKey] : null) || {};
-        }
-
-        function getPreSignups(sched) {
-            const monthObj = preSignupsBySlot[sched.monthKey] || {};
-            const slotObj = monthObj[sched.slotKey] || {};
-            return slotObj.signups || {};
         }
 
         function checkAndAutoCompletePastSlots(now) {
@@ -5458,20 +5454,10 @@
             const isAdminReopened = Boolean(slotObj.reopenedManual || slotObj.reopenedByAdmin);
             const nextSlotOpened = isNextSlotOpenedForUser(activeSched, now);
 
-            const preSignups = getPreSignups(activeSched);
-            const preList = Object.entries(preSignups)
-                .filter(([uid]) => {
-                    if (uid === 'admin_account') return false;
-                    const m = membersData[uid];
-                    return m && m.approved !== false && m.name !== 'admin';
-                })
-                .map(([uid, data]) => ({ uid, ...data }));
-
             const openBeforeMin = Number(activeSched.openBeforeMin ?? 30);
             const diffMinutes = (now.getTime() - activeSched.time.getTime()) / (1000 * 60);
             const assignedScore = activeSched.customScore !== undefined ? activeSched.customScore : getScoreForBossName(activeSched.name);
             const myRecord = currentUser ? participants[currentUser.id] : null;
-            const myPre = currentUser ? preSignups[currentUser.id] : null;
             const isOptOutLocked = Boolean(myRecord && myRecord.optOutLocked);
 
             let badgeText = "오픈 대기";
@@ -5521,21 +5507,11 @@
                 }
             } else if (diffMinutes < -openBeforeMin) {
                 const remainMin = Math.max(1, Math.ceil(Math.abs(diffMinutes) - openBeforeMin));
-                badgeText = activeSched.isCustom ? "오픈 대기 (사전 신청 가능)" : "오픈 대기";
+                badgeText = "오픈 대기";
                 badgeClass = "badge-status waiting";
                 statusDesc = `보스타임 ${openBeforeMin}분 전 [참여버튼]이 활성화 됩니다 (약 ${remainMin}분 후 오픈)`;
                 statusColor = "#ecc94b";
-                
-                if (activeSched.isCustom) {
-                    const preBtnText = myPre ? "✋ 참여 예정 취소" : "✋ 참여 예정 체크";
-                    const preBtnClass = myPre ? "participate-btn cancel" : "participate-btn pre-btn";
-                    buttonsHtml = `
-                        <button class="${preBtnClass}" onclick="togglePreSignup('${encMonth}','${encSlot}')">${preBtnText}</button>
-                        <button class="participate-btn" disabled>${openBeforeMin}분 전 오픈</button>
-                    `;
-                } else {
-                    buttonsHtml = `<button class="participate-btn" disabled>${openBeforeMin}분 전 오픈</button>`;
-                }
+                buttonsHtml = `<button class="participate-btn" disabled>${openBeforeMin}분 전 오픈</button>`;
             } else {
                 badgeText = isAdminReopened ? "진행 중 (운영진 재오픈)" : "진행 중";
                 badgeClass = "badge-status ongoing";
@@ -5598,11 +5574,6 @@
                     buttonsHtml += `<button class="btn-sm secondary" onclick="resetBossSlotState('${encMonth}','${encSlot}')" title="종료 시각·완료 상태 및 꼬인 기록을 참여 중으로 초기화">🛠️ 상태 초기화</button>`;
                 }
             }
-
-            const preNames = preList.map(item => {
-                const mem = membersData[item.uid];
-                return mem ? `${escapeHtml(mem.name)} [${escapeHtml(mem.class || '기사')}]` : escapeHtml(item.name);
-            });
 
             let rowsHtml = '';
             if (pList.length === 0) {
@@ -5678,22 +5649,17 @@
             const bossImgSrc = escapeAttr(getBossImageForName(activeSched.name));
             const fallbackSvg = getFallbackBossSvg(activeSched.name);
 
-            const rightCountHtml = activeSched.isCustom ? `
-                <div class="boss-count-label">👥 예정 / 참여</div>
-                <div class="boss-count-num"><span style="color:#fbd38d;">${preList.length}</span> <span style="font-size:18px; color:#718096;">/</span> ${pList.length}명</div>
-            ` : (sched.isOman ? `
+            const rightCountHtml = sched.isOman ? `
                 <div class="boss-count-label">👥 총 참여인원</div>
                 <div class="boss-count-num">${omanTotalCount}명</div>
             ` : `
                 <div class="boss-count-label">👥 참여 인원</div>
                 <div class="boss-count-num">${pList.length}명</div>
-            `);
+            `;
 
-            const bottomGuideHtml = activeSched.isCustom
-                ? "'참여 예정'은 순수 인원 파악용이며 점수 및 랭킹에 영향을 주지 않습니다.<br>참여 종료는 참여 3분 후 가능 합니다."
-                : (sched.isOman
-                    ? "층별 개별 마감: 1~3명 전원 완료, 4명 이상 과반수 완료, 정각 +3시간 경과 또는 운영진 마감 시 완료됩니다.<br>참여 종료는 참여 3분 후 가능 합니다."
-                    : "0명 정각 +30분 자동 마감 / 1~3명 전원 완료, 4명 이상 과반수 완료, 정각 +3시간 경과 또는 운영진 마감 시 완료됩니다.<br>참여 종료는 참여 3분 후 가능 합니다.");
+            const bottomGuideHtml = sched.isOman
+                ? "층별 개별 마감: 1~3명 전원 완료, 4명 이상 과반수 완료, 정각 +3시간 경과 또는 운영진 마감 시 완료됩니다.<br>참여 종료는 참여 3분 후 가능 합니다."
+                : "0명 정각 +30분 자동 마감 / 1~3명 전원 완료, 4명 이상 과반수 완료, 정각 +3시간 경과 또는 운영진 마감 시 완료됩니다.<br>참여 종료는 참여 3분 후 가능 합니다.";
 
             const bannerTitleText = sched.isOman ? sched.name : activeSched.name;
 
@@ -5707,8 +5673,9 @@
                             <div class="boss-badge-row">${cardTypeLabel}<span class="${badgeClass}">${badgeText}</span></div>
                             <div class="boss-time-text">${escapeHtml(bannerTitleText)}</div>
                             ${omanFloorTabsHtml}
-                            <div style="color: #cbd5e0; font-size: 13px; margin-top: 6px;">
-                                👥 보스타임 <b>${openBeforeMin}분 전</b> 오픈 ~ 완료(과반수/마감) 전까지 참여 가능 | 배점: <b style="color:#b794f4;">${assignedScore}점</b>
+                            <div style="color: #cbd5e0; font-size: 13px; margin-top: 6px; line-height: 1.55;">
+                                <div>👥 보스타임 <b>${openBeforeMin}분 전</b> 오픈 ~ 완료(과반수/마감) 전까지 참여 가능</div>
+                                <div style="margin-top: 2px; white-space: nowrap;">⭐ 배점: <b style="color:#b794f4;">${assignedScore}점</b></div>
                             </div>
                         </div>
                         <div class="boss-banner-right">
@@ -5724,10 +5691,6 @@
                         </div>
                         <div class="btn-group">${buttonsHtml}</div>
                     </div>
-                    ${activeSched.isCustom ? `
-                    <div style="background: rgba(214, 158, 46, 0.08); border: 1px dashed #d69e2e; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; color: #fbd38d;">
-                        <b>[✋ 참여 예정자 명단 (${preList.length}명)]</b>: ${preList.length > 0 ? preNames.join(', ') : '아직 사전 신청한 인원이 없습니다.'}
-                    </div>` : ''}
                     ${isOperator(currentUser) ? `
                     <div class="slot-db-diag-strip">
                         <span class="slot-db-diag-pill">DB 진단 · v15</span>
@@ -5968,13 +5931,11 @@
             const container = document.getElementById('boss-cards-container');
             if (container) {
                 let html = '';
-                // 2열 그리드는 이미 오픈된 오만의 탑(isOman) 및 정규 고정 보스(!isCustom && !isOman) 조합에만 적용
+                // 2열 그리드는 이미 오픈된 일정이 2개 이상일 때(유동 일정 포함) 좌우 2열로 병렬 배치
                 const canUseDualGrid = primaryCards.length >= 2 && primaryCards.every(cardSched => {
                     const openMin = Number(cardSched.openBeforeMin ?? 30);
                     const openTs = cardSched.time.getTime() - openMin * 60 * 1000;
-                    const isOpened = now.getTime() >= openTs;
-                    const isAllowedType = Boolean(cardSched.isOman) || !cardSched.isCustom;
-                    return isOpened && isAllowedType;
+                    return now.getTime() >= openTs;
                 });
                 if (canUseDualGrid) {
                     html += `<div class="boss-cards-dual-grid">`;
@@ -6010,21 +5971,6 @@
                 isDashboardRendering = false;
             }
         }
-
-        window.togglePreSignup = async function(monthKey, slotKey) {
-            if (!currentUser) return;
-            const refPath = ref(db, `pre_signups/${monthKey}/${slotKey}/signups/${currentUser.id}`);
-            const curPre = (preSignupsBySlot[monthKey] || {})[slotKey] || {};
-            const userSignups = curPre.signups || {};
-
-            if (userSignups[currentUser.id]) {
-                await remove(refPath);
-            } else {
-                const kp = getKSTParts();
-                const timeStr = `${String(kp.hour).padStart(2, '0')}:${String(kp.minute).padStart(2, '0')}`;
-                await set(refPath, { name: currentUser.name, time: timeStr, timestamp: kp.epochMs });
-            }
-        };
 
         function getOmanFloorScoreFromSlotKey(slotKey) {
             if (!slotKey || !slotKey.includes('_oman_')) return null;
@@ -6846,6 +6792,7 @@
                 const openMin = Number(item.schedRef.openBeforeMin ?? 30);
                 const openTs = item.time.getTime() - openMin * 60 * 1000;
                 if (now.getTime() < openTs) return true;
+                if (item.schedRef && item.schedRef.isCustom && !isSlotCompletedState(item.schedRef, now)) return true;
                 // 가장 최근 오픈 시각의 개별 보스/컨텐츠 슬롯은 각각 독립적으로 유지
                 return latestOpenedItemTs !== null && item.time.getTime() === latestOpenedItemTs;
             });
