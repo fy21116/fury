@@ -23,7 +23,7 @@
             --text-accent: #d6bcfa;
             --text-muted: #a0aec0;
 
-            /* 메인타임: 코랄 오렌지 / 오만의 탑: 골드 / 공성전: 레드 / 유동 일정: 블루 */
+            /* 메인타임: 코랄 오렌지 / 오만의 탑: 골드 / 공성전: 레드 / 특별 일정: 블루 */
             --type-main-border: #ff7f50;
             --type-main-glow: rgba(255, 127, 80, 0.22);
             --type-main-banner-border: rgba(255, 127, 80, 0.55);
@@ -1391,7 +1391,7 @@
                         </div>
                     </div>
                     <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 12px;">
-- 위 엑셀형 출석부 전용 날짜 선택기에서 지정한 날짜의 00시부터 23시까지의 **모든 보스 타임(기본 정규 + 추가 정규 + 유동 보스)**이 참여 인원 유무와 관계없이 빠짐없이 표시됩니다.
+- 위 엑셀형 출석부 전용 날짜 선택기에서 지정한 날짜의 00시부터 23시까지의 **모든 보스 타임(기본 정규 + 추가 정규 + 특별 보스)**이 참여 인원 유무와 관계없이 빠짐없이 표시됩니다.
                     </p>
                     <div class="excel-table-wrapper" id="excel-table-container">
                         <div style="text-align: center; color: #a0aec0; padding: 30px;">출석 데이터를 불러오는 중입니다...</div>
@@ -1666,7 +1666,7 @@
                     </div>
 
                     <div class="panel-box">
-                        <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px;">추가 유동 보스 일정 등록 (매일, 요일별 반복 또는 1회성 특정 날짜 지정 가능)</div>
+                        <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px;">추가 특별 보스 일정 등록 (매일, 요일별 반복 또는 1회성 특정 날짜 지정 가능)</div>
                         <div class="admin-form">
                             <select id="schedule-type" class="admin-input" onchange="toggleScheduleTypeInput()">
                                 <option value="recurring">요일/매일 반복</option>
@@ -1699,9 +1699,9 @@
                             <input type="text" id="schedule-title" class="admin-input" placeholder="일정 명칭 (예: 오만 보스)" style="flex: 1; min-width: 150px;">
                             <input type="number" id="schedule-score" class="admin-input" placeholder="배점" value="2" min="1" max="50" style="width: 75px;"> <span style="font-size:13px; color:#b794f4; font-weight:bold;">점수</span>
                             <input type="number" id="schedule-open" class="admin-input" placeholder="오픈(분 전)" value="30" min="1" max="120" style="width: 75px;" title="보스타임 몇 분 전 오픈"> <span style="font-size:12px; color:#68d391; font-weight:bold;">분 전 오픈</span>
-                            <button class="btn-sm" onclick="addCustomSchedule()">유동 일정 등록</button>
+                            <button class="btn-sm" onclick="addCustomSchedule()">특별 일정 등록</button>
                         </div>
-                        <div id="custom-schedule-list" style="font-size: 13px; color: #cbd5e0; margin-top: 10px;">등록된 유동 일정이 없습니다.</div>
+                        <div id="custom-schedule-list" style="font-size: 13px; color: #cbd5e0; margin-top: 10px;">등록된 특별 일정이 없습니다.</div>
                     </div>
 
                     <div class="panel-box">
@@ -5236,9 +5236,17 @@
 
                 let combinedOpen = [];
                 if (openCustomCards.length > 0) {
-                    const nonCustomCurrent = currentOpenCards.filter(it => !it.isCustom);
-                    const nonCustomOlder = olderUnfinishedCards.filter(it => !it.isCustom);
-                    combinedOpen = [...nonCustomCurrent, ...openCustomCards, ...nonCustomOlder];
+                    const nonCustomAll = openOngoingList.filter(it => !it.isCustom);
+                    const mainOngoing = nonCustomAll.find(it => (it.pureTitle || it.name || '').includes('메인타임'));
+                    const primaryNonCustom = mainOngoing || nonCustomAll[0] || null;
+                    if (primaryNonCustom) {
+                        combinedOpen.push(primaryNonCustom);
+                    }
+                    combinedOpen.push(openCustomCards[0]);
+                    for (const extra of [...openCustomCards.slice(1), ...nonCustomAll]) {
+                        if (combinedOpen.length >= 2) break;
+                        if (!combinedOpen.includes(extra)) combinedOpen.push(extra);
+                    }
                 } else if (olderUnfinishedCards.length > 0) {
                     combinedOpen = [...olderUnfinishedCards.slice(0, 1), ...currentOpenCards];
                 } else {
@@ -5637,7 +5645,7 @@
             }
 
             const cardTypeLabel = activeSched.isCustom
-                ? `<span class="badge-type-chip custom">유동 일정</span>`
+                ? `<span class="badge-type-chip custom">특별 일정</span>`
                 : ((sched.isOman || activeSched.name.includes("오만의 탑") || activeSched.name.includes("오만"))
                     ? `<span class="badge-type-chip oman">오만의 탑</span>`
                     : (activeSched.name.includes("공성전")
@@ -5781,7 +5789,14 @@
             let step2Curr = null;
             let step3Next = null;
 
-            if (openOngoingList.length > 0) {
+            let extraCurrOngoing = null;
+            if (openOngoingList.length > 1) {
+                const sortedAscOngoing = [...openOngoingList].sort((a, b) => a.time.getTime() - b.time.getTime());
+                step2Curr = sortedAscOngoing[0];
+                extraCurrOngoing = sortedAscOngoing[1];
+                step1Prev = completedPastList.length > 0 ? completedPastList[completedPastList.length - 1] : null;
+                step3Next = upcomingWaitingList.length > 0 ? upcomingWaitingList[0] : null;
+            } else if (openOngoingList.length === 1) {
                 step2Curr = openOngoingList[0];
                 step1Prev = completedPastList.length > 0 ? completedPastList[completedPastList.length - 1] : null;
                 step3Next = upcomingWaitingList.length > 0 ? upcomingWaitingList[0] : null;
@@ -5879,6 +5894,47 @@
                 `;
             }
 
+            if (extraCurrOngoing) {
+                const openBeforeMin2 = Number(extraCurrOngoing.openBeforeMin ?? 30);
+                const openTs2 = extraCurrOngoing.time.getTime() - openBeforeMin2 * 60 * 1000;
+                const isOpened2 = now.getTime() >= openTs2;
+                const currSlotObj2 = getSlotDataObj(extraCurrOngoing);
+                const currParts2 = currSlotObj2.participants || {};
+                const myCurrRec2 = currentUser ? currParts2[currentUser.id] : null;
+
+                let dotClass2 = isOpened2 ? 'active' : 'upcoming';
+                let badgeClass2 = isOpened2 ? 'active' : 'upcoming';
+                let badgeLabel2 = isOpened2 ? '참여 가능' : '오픈 대기';
+
+                if (myCurrRec2) {
+                    if (myCurrRec2.optOutLocked || (myCurrRec2.status && myCurrRec2.status.includes('취소'))) {
+                        badgeClass2 = 'canceled';
+                        badgeLabel2 = '참여 취소';
+                    } else if (myCurrRec2.status && myCurrRec2.status.includes('참여 완료')) {
+                        dotClass2 = 'done';
+                        badgeClass2 = 'done';
+                        badgeLabel2 = '참여 완료';
+                    } else if (myCurrRec2.status === '참여 중') {
+                        dotClass2 = 'active';
+                        badgeClass2 = 'active';
+                        badgeLabel2 = '참여 중';
+                    }
+                }
+
+                rowsHtml += `
+                    <div class="my-timeline-row is-current">
+                        <div class="my-timeline-left">
+                            <span class="timeline-dot ${dotClass2}"></span>
+                            <div>
+                                <div class="timeline-time-title">${escapeHtml(getPureBossLabel(extraCurrOngoing))}</div>
+                                <div class="timeline-sub-label">${isOpened2 ? '현재 진행 중' : `${openBeforeMin2}분 전 오픈 예정`}</div>
+                            </div>
+                        </div>
+                        <span class="tl-badge ${badgeClass2}">${badgeLabel2}</span>
+                    </div>
+                `;
+            }
+
             if (step3Next) {
                 rowsHtml += `
                     <div class="my-timeline-row">
@@ -5931,7 +5987,7 @@
             const container = document.getElementById('boss-cards-container');
             if (container) {
                 let html = '';
-                // 2열 그리드는 이미 오픈된 일정이 2개 이상일 때(유동 일정 포함) 좌우 2열로 병렬 배치
+                // 2열 그리드는 이미 오픈된 일정이 2개 이상일 때(특별 일정 포함) 좌우 2열로 병렬 배치
                 const canUseDualGrid = primaryCards.length >= 2 && primaryCards.every(cardSched => {
                     const openMin = Number(cardSched.openBeforeMin ?? 30);
                     const openTs = cardSched.time.getTime() - openMin * 60 * 1000;
@@ -6771,7 +6827,7 @@
                     timeStr: `${hh}:${mm}`,
                     title: pureTitle,
                     score: sc,
-                    typeHtml: `<span class="tag-custom">유동 일정</span>`,
+                    typeHtml: `<span class="tag-custom">특별 일정</span>`,
                     note: `보스타임 ${openMin}분 전 오픈 ~ 완료 시 마감`,
                     rowClass: "custom-time-row"
                 });
@@ -10553,7 +10609,7 @@
             document.getElementById('schedule-open').value = '30';
 
             await set(ref(db, `settings/customSchedules/${key}`), newEntry);
-            alert(`[${title}] 유동 일정이 성공적으로 등록되었습니다.`);
+            alert(`[${title}] 특별 일정이 성공적으로 등록되었습니다.`);
         };
 
         window.saveCustomScheduleEdit = async function(key) {
@@ -10589,7 +10645,7 @@
             updateDashboard();
 
             await set(ref(db, `settings/customSchedules/${key}`), updated);
-            alert("유동 일정이 수정되었습니다.");
+            alert("특별 일정이 수정되었습니다.");
         };
 
         window.toggleEditScheduleType = function(key) {
@@ -10639,7 +10695,7 @@
             const entries = Object.entries(customSchedules);
 
             if (entries.length === 0) {
-                adminContainer.innerHTML = "등록된 유동 일정이 없습니다.";
+                adminContainer.innerHTML = "등록된 특별 일정이 없습니다.";
                 return;
             }
 
@@ -10662,9 +10718,9 @@
                 ? `<button type="button" class="btn-sm secondary" style="padding: 4px 10px; font-size: 11px; min-height: 28px;" onclick="toggleHiddenOnceSchedules()">${showHiddenOnceSchedules ? `숨겨진 지난 일정 접기 (${hiddenCount}건)` : `숨겨진 지난 일정 보기 (${hiddenCount}건)`}</button>`
                 : '';
 
-            let adminHtml = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;"><b>[등록된 추가 유동 일정 목록]</b>${toggleBtnHtml}</div>`;
+            let adminHtml = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;"><b>[등록된 추가 특별 일정 목록]</b>${toggleBtnHtml}</div>`;
             if (visibleEntries.length === 0) {
-                adminHtml += `<div style="color:#a0aec0; font-size:12px; padding:6px 0;">현재 표시할 유동 일정이 없습니다. (마감된 지난 1회성 일정 ${hiddenCount}건 숨김 처리됨)</div>`;
+                adminHtml += `<div style="color:#a0aec0; font-size:12px; padding:6px 0;">현재 표시할 특별 일정이 없습니다. (마감된 지난 1회성 일정 ${hiddenCount}건 숨김 처리됨)</div>`;
                 adminContainer.innerHTML = adminHtml;
                 return;
             }
