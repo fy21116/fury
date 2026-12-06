@@ -635,6 +635,12 @@
         .cat-chip { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; background: #2d224d; color: #d6bcfa; border: 1px solid #6b46c1; }
         .class-chip { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: bold; background: rgba(72, 187, 120, 0.15); color: #68d391; border: 1px solid rgba(72, 187, 120, 0.4); }
         .class-chip.restricted { background: rgba(229, 62, 62, 0.15); color: #feb2b2; border-color: rgba(229, 62, 62, 0.4); }
+        .rl-cat-btn-group { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .rl-cat-btn { background: #120d22; border: 1px solid #44337a; color: #cbd5e0; padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: bold; cursor: pointer; transition: all 0.15s ease; min-height: 36px; display: inline-flex; align-items: center; gap: 5px; }
+        .rl-cat-btn:hover { border-color: #9f7aea; color: #ffffff; }
+        .rl-cat-btn.active { background: linear-gradient(135deg, #6b46c1, #805ad5); border-color: #d6bcfa; color: #ffffff; box-shadow: 0 2px 10px rgba(128, 90, 213, 0.4); }
+        .rl-cat-btn-cnt { font-size: 11px; color: #b794f4; font-weight: normal; }
+        .rl-cat-btn.active .rl-cat-btn-cnt { color: #fefcbf; font-weight: bold; }
 
         @media (max-width: 1150px) {
             .boss-dashboard-grid {
@@ -1485,7 +1491,7 @@
 
             <div id="tab-roulette" class="tab-content">
                 <div class="section-title">
-                    <span>🎁 아이템 신청 (룰렛템) <span style="font-size: 12px; color: #a0aec0; font-weight: normal;">(인당 최대 2개 · 당첨 확정 시에만 잔여 점수 차감)</span></span>
+                    <span>🎁 룰렛 아이템 신청 <span style="font-size: 12px; color: #a0aec0; font-weight: normal;">(인당 최대 2개 · 당첨 확정 시에만 잔여 점수 차감)</span></span>
                     <button class="btn-sm secondary" onclick="refreshRouletteData()" style="padding: 6px 12px; font-size: 12px;">새로고침</button>
                 </div>
 
@@ -1513,19 +1519,9 @@
                 </div>
 
                 <div class="panel-box">
+                    <div id="rl-cat-btn-group" class="rl-cat-btn-group"></div>
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
                         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                            <select id="rl-filter-category" class="month-select" onchange="renderMemberRouletteList()">
-                                <option value="ALL">분류: 전체 보기</option>
-                                <option value="무기">무기</option>
-                                <option value="방어구">방어구</option>
-                                <option value="마법서">마법서</option>
-                                <option value="기술서">기술서</option>
-                                <option value="악세서리">악세서리</option>
-                                <option value="부적">부적</option>
-                                <option value="정령의수정">정령의수정</option>
-                                <option value="기타">기타</option>
-                            </select>
                             <label class="chk-label" style="min-height: 38px; padding: 6px 12px;">
                                 <input type="checkbox" id="rl-filter-my-class" onchange="renderMemberRouletteList()">
                                 <span>내 클래스 가능만 보기</span>
@@ -1896,6 +1892,7 @@
                                     <input type="datetime-local" id="admin-rl-draw-dt" class="admin-input" onchange="onAdminRlGlobalConfigChange()" style="padding: 6px 8px; font-size: 12.5px;">
                                 </div>
                                 <button type="button" class="btn-sm secondary" style="padding: 6px 12px; font-size: 12px;" onclick="saveAdminRlGlobalSettings(true)">💾 시세·일시 저장</button>
+                                <button type="button" class="btn-sm" style="padding: 6px 12px; font-size: 12px; background: #2b6cb0;" onclick="applyGlobalDatesToAllOpenRouletteItems()">📅 미마감 아이템 일시 일괄 적용</button>
                             </div>
                         </div>
 
@@ -1923,7 +1920,7 @@
                                     <option value="정령의수정">정령의수정</option>
                                     <option value="기타">기타</option>
                                 </select>
-                                <input type="text" id="admin-rl-name" class="admin-input" list="admin-rl-history-datalist" placeholder="아이템 명칭 (예: 낡은 지식의 목걸이, 양손검)" oninput="autoFillRoulettePresetByName()" style="flex: 1; min-width: 200px;">
+                                <input type="text" id="admin-rl-name" class="admin-input" list="admin-rl-history-datalist" placeholder="아이템 명칭 (예: 낡은 지식의 목걸이, 양손검)" oninput="autoFillRoulettePresetByName(event)" oncompositionend="autoFillRoulettePresetByName(event)" style="flex: 1; min-width: 200px;">
                                 <datalist id="admin-rl-history-datalist"></datalist>
                                 <div style="display:flex; align-items:center; gap:5px;">
                                     <span style="font-size: 12px; color: #fbd38d; font-weight: bold;">수량(당첨인원):</span>
@@ -2566,10 +2563,21 @@
             return _makeSnap(null);
         }
 
+        const _pendingHiddenDomains = new Set();
+
         async function _notifyListenersForDomain(domain, immediate = false) {
             _invalidateDomainCache(domain);
             const matching = _listeners.filter(l => l.domain === domain);
             if (matching.length === 0) return;
+
+            if (!immediate && typeof document !== "undefined" && document.visibilityState === "hidden") {
+                _pendingHiddenDomains.add(domain);
+                if (_realtimeDebounceTimers.has(domain)) {
+                    clearTimeout(_realtimeDebounceTimers.get(domain));
+                    _realtimeDebounceTimers.delete(domain);
+                }
+                return;
+            }
 
             const runNotify = async () => {
                 const currentMatching = _listeners.filter(l => l.domain === domain);
@@ -2595,8 +2603,12 @@
             }
             const timerId = setTimeout(() => {
                 _realtimeDebounceTimers.delete(domain);
+                if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+                    _pendingHiddenDomains.add(domain);
+                    return;
+                }
                 runNotify();
-            }, 300);
+            }, 900);
             _realtimeDebounceTimers.set(domain, timerId);
         }
 
@@ -3752,6 +3764,11 @@
             startAutoRefreshScheduler();
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible') {
+                    if (_pendingHiddenDomains.size > 0) {
+                        const domainsToSync = Array.from(_pendingHiddenDomains);
+                        _pendingHiddenDomains.clear();
+                        domainsToSync.forEach(d => _notifyListenersForDomain(d, true));
+                    }
                     updateDashboard(true);
                     if (hasPendingDbOps()) flushPendingDbQueue();
                 }
@@ -5300,7 +5317,13 @@
             return monthObj[sched.slotKey] || (sched.legacySlotKey ? monthObj[sched.legacySlotKey] : null) || {};
         }
 
+        let _lastAutoCompleteCheckMs = 0;
+        let _isAutoCompleteRunning = false;
+
         function checkAndAutoCompletePastSlots(now) {
+            const nowMs = Date.now();
+            if (_isAutoCompleteRunning || (nowMs - _lastAutoCompleteCheckMs) < 5000) return;
+            _lastAutoCompleteCheckMs = nowMs;
             const kpNow = getKSTParts(now.getTime());
             const yestYmd = shiftKSTYMD(kpNow.year, kpNow.month, kpNow.day, -1);
             const targetMonths = Array.from(new Set([
@@ -5383,7 +5406,10 @@
                         });
 
                         if (hasChanges) {
-                            update(ref(db), batchUpdates);
+                            _isAutoCompleteRunning = true;
+                            Promise.resolve(update(ref(db), batchUpdates)).finally(() => {
+                                _isAutoCompleteRunning = false;
+                            });
                         }
                     }
                 });
@@ -8691,6 +8717,67 @@
             }
         };
 
+        window.applyGlobalDatesToAllOpenRouletteItems = async function() {
+            if (!isOperator(currentUser)) return;
+            const lockKey = 'bulkDates';
+            if (pendingRouletteActions.has(lockKey)) return;
+            pendingRouletteActions.add(lockKey);
+            try {
+                const startDt = document.getElementById('admin-rl-start-dt')?.value || '';
+                const endDt = document.getElementById('admin-rl-end-dt')?.value || '';
+                const drawDt = document.getElementById('admin-rl-draw-dt')?.value || '';
+
+                if (!endDt || !drawDt) {
+                    alert("상단 공통 설정에서 신청 마감 일시와 추첨 일시를 모두 지정해 주세요.");
+                    return;
+                }
+
+                const startTs = startDt ? parseKSTDateTimeLocalToEpoch(startDt) : 0;
+                const endTs = parseKSTDateTimeLocalToEpoch(endDt);
+                const drawTs = parseKSTDateTimeLocalToEpoch(drawDt);
+
+                if (isNaN(endTs) || isNaN(drawTs)) {
+                    alert("신청 마감 일시 또는 추첨 일시 형식이 올바르지 않습니다.");
+                    return;
+                }
+                if (startTs > 0 && startTs >= endTs) {
+                    alert("신청 시작 일시는 신청 마감 일시보다 이전이어야 합니다.");
+                    return;
+                }
+                if (drawTs < endTs) {
+                    alert("추첨 일시는 신청 마감 일시와 같거나 이후여야 합니다.");
+                    return;
+                }
+
+                const targets = Object.values(rouletteItemsData || {}).filter(it => it && it.status !== 'closed');
+                if (targets.length === 0) {
+                    alert("일시를 변경할 미마감 룰렛템이 없습니다.");
+                    return;
+                }
+
+                if (!confirm(`미마감 룰렛템 ${targets.length}건의 신청 시작·마감·추첨 일시를 상단 설정으로 일괄 변경하시겠습니까?`)) return;
+
+                await saveAdminRlGlobalSettings(false);
+
+                for (const item of targets) {
+                    item.startDt = startDt;
+                    item.endDt = endDt;
+                    item.drawDt = drawDt;
+                    item.startTimestamp = startTs;
+                    item.endTimestamp = endTs;
+                    item.drawTimestamp = drawTs;
+                    rouletteItemsData[item.id] = item;
+                    await set(ref(db, `settings/rouletteItems/${item.id}`), item);
+                }
+
+                renderAdminRouletteManage();
+                renderMemberRouletteList();
+                alert(`미마감 룰렛템 ${targets.length}건의 일시가 일괄 변경되었습니다.`);
+            } finally {
+                pendingRouletteActions.delete(lockKey);
+            }
+        };
+
         function normalizeWinnersList(item) {
             if (!item) return [];
             if (Array.isArray(item.winners)) return item.winners.filter(Boolean);
@@ -8803,19 +8890,13 @@
             }
         }
 
-        function applyPresetObjectToRouletteForm(preset) {
+        function applyPresetObjectToRouletteForm(preset, options = {}) {
             if (!preset) return;
             const catEl = document.getElementById('admin-rl-category');
             const nameEl = document.getElementById('admin-rl-name');
-            const priceTypeEl = document.getElementById('admin-rl-price-type');
-            const cashEl = document.getElementById('admin-rl-cash-price');
-            const adenaEl = document.getElementById('admin-rl-adena-price');
-            const scoreEl = document.getElementById('admin-rl-computed-score');
-            const dupEl = document.getElementById('admin-rl-restrict-dup');
 
             if (catEl) catEl.value = preset.category || '기타';
-            if (nameEl) nameEl.value = preset.name || '';
-            if (dupEl) dupEl.checked = preset.restrictDuplicate !== false;
+            if (options.fillName && nameEl) nameEl.value = preset.name || '';
 
             const allowed = normalizeAllowedClasses(preset.allowedClasses);
             const isAll = allowed.includes('공통') || allowed.length === 0;
@@ -8824,33 +8905,22 @@
             document.querySelectorAll('.admin-rl-cls-chk').forEach(chk => {
                 chk.checked = isAll ? true : allowed.includes(chk.value);
             });
-
-            if (priceTypeEl) {
-                priceTypeEl.value = preset.priceType || 'cash';
-                toggleAdminRlPriceMode();
-            }
-            if (preset.priceType === 'adena') {
-                if (adenaEl) adenaEl.value = preset.adenaPrice || '';
-                recalcAdminRouletteScore();
-            } else {
-                if (cashEl) cashEl.value = preset.cashPrice || '';
-                if (scoreEl && preset.score > 0) scoreEl.value = preset.score;
-            }
         }
 
         window.applyRoulettePresetFromSelect = function() {
             const sel = document.getElementById('admin-rl-preset-select');
             if (!sel || !sel.value || !window._roulettePresetMap) return;
             const preset = window._roulettePresetMap.get(sel.value);
-            if (preset) applyPresetObjectToRouletteForm(preset);
+            if (preset) applyPresetObjectToRouletteForm(preset, { fillName: true });
         };
 
-        window.autoFillRoulettePresetByName = function() {
+        window.autoFillRoulettePresetByName = function(ev) {
+            if (ev && ev.isComposing) return;
             const nameVal = document.getElementById('admin-rl-name')?.value || '';
             const norm = normalizeNickname(nameVal);
             if (!norm || !window._roulettePresetMap) return;
             if (window._roulettePresetMap.has(norm)) {
-                applyPresetObjectToRouletteForm(window._roulettePresetMap.get(norm));
+                applyPresetObjectToRouletteForm(window._roulettePresetMap.get(norm), { fillName: false });
             }
         };
 
@@ -9202,10 +9272,41 @@
             if (kpiCnt) kpiCnt.innerText = `${myActiveApps.length} / 2개`;
             if (kpiSum) kpiSum.innerText = `신청 점수 합계: ${myAppliedScoreSum}점`;
 
-            const catFilter = document.getElementById('rl-filter-category')?.value || 'ALL';
             const onlyMyClass = Boolean(document.getElementById('rl-filter-my-class')?.checked);
             const searchQ = (document.getElementById('rl-filter-search')?.value || '').trim().toLowerCase();
             const myClass = currentUser.class || '기사';
+            const catFilter = window._selectedRouletteCategory || 'ALL';
+
+            const rlCategories = [
+                { key: 'ALL', label: '전체' },
+                { key: '무기', label: '무기' },
+                { key: '방어구', label: '방어구' },
+                { key: '마법서', label: '마법서' },
+                { key: '기술서', label: '기술서' },
+                { key: '악세서리', label: '악세서리' },
+                { key: '부적', label: '부적' },
+                { key: '정령의수정', label: '정령의수정' },
+                { key: '기타', label: '기타' }
+            ];
+            const catBtnGroup = document.getElementById('rl-cat-btn-group');
+            if (catBtnGroup) {
+                const openCountByCat = { ALL: 0 };
+                allItems.forEach(it => {
+                    if (onlyMyClass && !isItemAllowedForClass(it, myClass)) return;
+                    const appsCnt = Object.values(rouletteAppsData || {}).filter(x => x && x.itemId === it.id).length;
+                    const st = evaluateRouletteItemState(it, appsCnt, nowEpoch).state;
+                    if (st !== 'closed') {
+                        openCountByCat.ALL += 1;
+                        const cKey = it.category || '기타';
+                        openCountByCat[cKey] = (openCountByCat[cKey] || 0) + 1;
+                    }
+                });
+                catBtnGroup.innerHTML = rlCategories.map(c => {
+                    const cnt = openCountByCat[c.key] || 0;
+                    const isAct = catFilter === c.key;
+                    return `<button type="button" class="rl-cat-btn ${isAct ? 'active' : ''}" onclick="selectRouletteCategory('${escapeAttr(c.key)}')"><span>${escapeHtml(c.label)}</span><span class="rl-cat-btn-cnt">(${cnt})</span></button>`;
+                }).join('');
+            }
 
             const stateOrder = { open: 0, upcoming: 1, draw_waiting: 2, expired_ready: 3, expired_cooldown: 4, closed: 5 };
             let displayItems = [...allItems].sort((a, b) => {
@@ -9214,6 +9315,10 @@
                 const stA = stateOrder[evaluateRouletteItemState(a, appsA, nowEpoch).state] ?? 9;
                 const stB = stateOrder[evaluateRouletteItemState(b, appsB, nowEpoch).state] ?? 9;
                 if (stA !== stB) return stA - stB;
+                const scoreDiff = (Number(b.score) || 0) - (Number(a.score) || 0);
+                if (scoreDiff !== 0) return scoreDiff;
+                const cashDiff = getRouletteItemCashEquiv(b) - getRouletteItemCashEquiv(a);
+                if (cashDiff !== 0) return cashDiff;
                 return (b.createdAt || 0) - (a.createdAt || 0);
             });
 
@@ -9395,8 +9500,47 @@
             }
         };
 
+        window._selectedRouletteCategory = 'ALL';
+        const pendingRouletteActions = new Set();
+
+        window.selectRouletteCategory = function(cat) {
+            window._selectedRouletteCategory = cat || 'ALL';
+            renderMemberRouletteList();
+        };
+
+        function getRouletteItemCashEquiv(item) {
+            if (!item) return 0;
+            const itemScore = Math.max(0, Number(item.score) || 0);
+            const effRate = Number(item.adenaRate) > 0 ? Number(item.adenaRate) : (Number(rouletteSettingsData.adenaRate) || 0);
+            if (item.priceType === 'adena') {
+                const adena = Number(item.adenaPrice) || 0;
+                return Number(item.cashPrice) > 0 ? Number(item.cashPrice) : (effRate > 0 ? Math.round((adena / 10000) * effRate) : (itemScore * 20000));
+            }
+            return Number(item.cashPrice) > 0 ? Number(item.cashPrice) : (itemScore * 20000);
+        }
+
+        async function removeWinnerFromOtherOpenRouletteApps(winnerUids, wonItemId) {
+            const uidSet = new Set(Array.isArray(winnerUids) ? winnerUids : [winnerUids]);
+            if (uidSet.size === 0) return;
+            const appsToRemove = [];
+            for (const [appKey, app] of Object.entries(rouletteAppsData || {})) {
+                if (!app || app.itemId === wonItemId || !uidSet.has(app.uid)) continue;
+                const otherItem = rouletteItemsData[app.itemId];
+                if (!otherItem || otherItem.status === 'closed') continue;
+                appsToRemove.push(appKey);
+            }
+            for (const appKey of appsToRemove) {
+                delete rouletteAppsData[appKey];
+                await remove(ref(db, `settings/rouletteApps/${appKey}`));
+            }
+        }
+
         window.applyRouletteItem = async function(itemId) {
             if (!currentUser) return;
+            const lockKey = `apply::${itemId}`;
+            if (pendingRouletteActions.has(lockKey)) return;
+            pendingRouletteActions.add(lockKey);
+            try {
             const item = rouletteItemsData[itemId];
             if (!item) {
                 alert("존재하지 않는 룰렛템입니다.");
@@ -9467,25 +9611,35 @@
             await set(ref(db, `settings/rouletteApps/${appKey}`), appObj);
             renderMemberRouletteList();
             renderAdminRouletteManage();
+            } finally {
+                pendingRouletteActions.delete(lockKey);
+            }
         };
 
         window.cancelRouletteApply = async function(itemId) {
             if (!currentUser) return;
-            const item = rouletteItemsData[itemId];
-            if (item) {
-                const nowEpoch = getSyncedEpochMs();
-                const itemApps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === itemId);
-                const stInfo = evaluateRouletteItemState(item, itemApps.length, nowEpoch);
-                if (stInfo.state !== 'open') {
-                    alert("신청 마감 시간이 지나 신청을 취소할 수 없습니다.");
-                    return;
+            const lockKey = `cancel::${itemId}`;
+            if (pendingRouletteActions.has(lockKey)) return;
+            pendingRouletteActions.add(lockKey);
+            try {
+                const item = rouletteItemsData[itemId];
+                if (item) {
+                    const nowEpoch = getSyncedEpochMs();
+                    const itemApps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === itemId);
+                    const stInfo = evaluateRouletteItemState(item, itemApps.length, nowEpoch);
+                    if (stInfo.state !== 'open') {
+                        alert("신청 마감 시간이 지나 신청을 취소할 수 없습니다.");
+                        return;
+                    }
                 }
+                const appKey = `${itemId}__${currentUser.id}`;
+                delete rouletteAppsData[appKey];
+                await remove(ref(db, `settings/rouletteApps/${appKey}`));
+                renderMemberRouletteList();
+                renderAdminRouletteManage();
+            } finally {
+                pendingRouletteActions.delete(lockKey);
             }
-            const appKey = `${itemId}__${currentUser.id}`;
-            delete rouletteAppsData[appKey];
-            await remove(ref(db, `settings/rouletteApps/${appKey}`));
-            renderMemberRouletteList();
-            renderAdminRouletteManage();
         };
 
         window.renderAdminRouletteManage = function() {
@@ -9509,6 +9663,10 @@
                     const stA = a.status === 'closed' ? 1 : 0;
                     const stB = b.status === 'closed' ? 1 : 0;
                     if (stA !== stB) return stA - stB;
+                    const scoreDiff = (Number(b.score) || 0) - (Number(a.score) || 0);
+                    if (scoreDiff !== 0) return scoreDiff;
+                    const cashDiff = getRouletteItemCashEquiv(b) - getRouletteItemCashEquiv(a);
+                    if (cashDiff !== 0) return cashDiff;
                     return (b.createdAt || 0) - (a.createdAt || 0);
                 });
 
@@ -9668,6 +9826,10 @@
 
         window.confirmSoloOrAllApplicants = async function(itemId) {
             if (!isOperator(currentUser)) return;
+            const lockKey = `solo::${itemId}`;
+            if (pendingRouletteActions.has(lockKey)) return;
+            pendingRouletteActions.add(lockKey);
+            try {
             const item = rouletteItemsData[itemId];
             if (!item || item.status === 'closed') return;
             const winners = normalizeWinnersList(item);
@@ -9713,19 +9875,33 @@
             item.winnerName = nextWinners.map(w => w.name).join(', ');
             if (nextWinners.length >= totalQty) item.status = 'closed';
             await set(ref(db, `settings/rouletteItems/${itemId}`), item);
+            await removeWinnerFromOtherOpenRouletteApps(targets.map(t => t.uid), itemId);
             renderAdminRouletteManage();
             renderMemberRouletteList();
             renderAdminMemberScoresTab();
+            } finally {
+                pendingRouletteActions.delete(lockKey);
+            }
         };
 
         window.drawAllDueRouletteItems = async function() {
             if (!isOperator(currentUser)) return;
+            const lockKey = 'drawAllDue';
+            if (pendingRouletteActions.has(lockKey)) return;
+            pendingRouletteActions.add(lockKey);
+            try {
             const nowEpoch = getSyncedEpochMs();
             const dueItems = Object.values(rouletteItemsData || {}).filter(it => {
                 if (!it || it.status === 'closed') return false;
                 const apps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === it.id);
                 const st = evaluateRouletteItemState(it, apps.length, nowEpoch);
                 return st.drawTs > 0 && nowEpoch >= st.drawTs && st.remainQty > 0 && apps.length > 0;
+            }).sort((a, b) => {
+                const scoreDiff = (Number(b.score) || 0) - (Number(a.score) || 0);
+                if (scoreDiff !== 0) return scoreDiff;
+                const cashDiff = getRouletteItemCashEquiv(b) - getRouletteItemCashEquiv(a);
+                if (cashDiff !== 0) return cashDiff;
+                return (b.createdAt || 0) - (a.createdAt || 0);
             });
 
             if (dueItems.length === 0) {
@@ -9779,12 +9955,16 @@
                 item.winnerName = nextWinners.map(w => w.name).join(', ');
                 if (nextWinners.length >= totalQty) item.status = 'closed';
                 await set(ref(db, `settings/rouletteItems/${item.id}`), item);
+                await removeWinnerFromOtherOpenRouletteApps(picked.map(a => a.uid), item.id);
             }
 
             alert("추첨 일시 도래 항목 일괄 추첨 확정이 완료되었습니다.");
             renderAdminRouletteManage();
             renderMemberRouletteList();
             renderAdminMemberScoresTab();
+            } finally {
+                pendingRouletteActions.delete(lockKey);
+            }
         };
 
         window.copyRouletteWinResultText = function() {
@@ -9858,6 +10038,10 @@
 
         window.confirmRouletteWinner = async function(itemId) {
             if (!isOperator(currentUser)) return;
+            const lockKey = `confirm::${itemId}`;
+            if (pendingRouletteActions.has(lockKey)) return;
+            pendingRouletteActions.add(lockKey);
+            try {
             const item = rouletteItemsData[itemId];
             if (!item || item.status === 'closed') return;
             const sel = document.getElementById(`rl-winner-sel-${itemId}`);
@@ -9911,15 +10095,23 @@
 
             await set(ref(db, `settings/rouletteItems/${itemId}`), item);
             await set(ref(db, `settings/rouletteWinHistory/${winId}`), winObj);
+            await removeWinnerFromOtherOpenRouletteApps([winnerUid], itemId);
 
             alert(`🏆 [${winnerName}]님이 [${item.name}] 당첨자로 확정되었습니다. (-${deductScore}점 차감 · ${nextWinners.length}/${totalQty}명)`);
             renderAdminRouletteManage();
             renderMemberRouletteList();
             renderAdminMemberScoresTab();
+            } finally {
+                pendingRouletteActions.delete(lockKey);
+            }
         };
 
         window.drawAllRemainingRouletteWinners = async function(itemId) {
             if (!isOperator(currentUser)) return;
+            const lockKey = `drawRem::${itemId}`;
+            if (pendingRouletteActions.has(lockKey)) return;
+            pendingRouletteActions.add(lockKey);
+            try {
             const item = rouletteItemsData[itemId];
             if (!item || item.status === 'closed') return;
 
@@ -9980,10 +10172,14 @@
             }
 
             await set(ref(db, `settings/rouletteItems/${itemId}`), item);
+            await removeWinnerFromOtherOpenRouletteApps(pickedApps.map(a => a.uid), itemId);
             alert(`🏆 [${item.name}] 추첨 확정 완료: ${pickedApps.map(a => membersData[a.uid]?.name || a.userName).join(', ')} (-${deductScore}점씩 차감)`);
             renderAdminRouletteManage();
             renderMemberRouletteList();
             renderAdminMemberScoresTab();
+            } finally {
+                pendingRouletteActions.delete(lockKey);
+            }
         };
 
         window.cleanupClosedRouletteItems = async function() {
