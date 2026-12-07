@@ -641,6 +641,9 @@
         .rl-cat-btn.active { background: linear-gradient(135deg, #6b46c1, #805ad5); border-color: #d6bcfa; color: #ffffff; box-shadow: 0 2px 10px rgba(128, 90, 213, 0.4); }
         .rl-cat-btn-cnt { font-size: 11px; color: #b794f4; font-weight: normal; }
         .rl-cat-btn.active .rl-cat-btn-cnt { color: #fefcbf; font-weight: bold; }
+        .rl-app-chip { display: inline-flex; align-items: center; gap: 4px; background: #1b1433; border: 1px solid #44337a; border-radius: 6px; padding: 2px 7px; font-size: 11.5px; color: #e2e8f0; }
+        .rl-app-chip-del { background: rgba(197, 48, 48, 0.28); color: #feb2b2; border: 1px solid rgba(252, 129, 129, 0.5); border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: bold; cursor: pointer; line-height: 1.4; }
+        .rl-app-chip-del:hover { background: #c53030; color: #ffffff; }
 
         @media (max-width: 1150px) {
             .boss-dashboard-grid {
@@ -9243,7 +9246,7 @@
             const allItems = Object.values(rouletteItemsData || {}).filter(Boolean);
             const activeCountableItemsMap = {};
             allItems.forEach(it => {
-                const itemApps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === it.id);
+                const itemApps = getValidRouletteAppsForItem(it.id);
                 const stInfo = evaluateRouletteItemState(it, itemApps.length, nowEpoch);
                 // 당첨 완료되거나 신청자 0명 유찰 상태가 아닌 항목은 내 2개 신청 한도에 포함
                 if (stInfo.state === 'open' || stInfo.state === 'draw_waiting' || stInfo.state === 'upcoming') {
@@ -9293,7 +9296,7 @@
                 const openCountByCat = { ALL: 0 };
                 allItems.forEach(it => {
                     if (onlyMyClass && !isItemAllowedForClass(it, myClass)) return;
-                    const appsCnt = Object.values(rouletteAppsData || {}).filter(x => x && x.itemId === it.id).length;
+                    const appsCnt = getValidRouletteAppsForItem(it.id).length;
                     const st = evaluateRouletteItemState(it, appsCnt, nowEpoch).state;
                     if (st !== 'closed') {
                         openCountByCat.ALL += 1;
@@ -9310,8 +9313,8 @@
 
             const stateOrder = { open: 0, upcoming: 1, draw_waiting: 2, expired_ready: 3, expired_cooldown: 4, closed: 5 };
             let displayItems = [...allItems].sort((a, b) => {
-                const appsA = Object.values(rouletteAppsData || {}).filter(x => x && x.itemId === a.id).length;
-                const appsB = Object.values(rouletteAppsData || {}).filter(x => x && x.itemId === b.id).length;
+                const appsA = getValidRouletteAppsForItem(a.id).length;
+                const appsB = getValidRouletteAppsForItem(b.id).length;
                 const stA = stateOrder[evaluateRouletteItemState(a, appsA, nowEpoch).state] ?? 9;
                 const stB = stateOrder[evaluateRouletteItemState(b, appsB, nowEpoch).state] ?? 9;
                 if (stA !== stB) return stA - stB;
@@ -9336,7 +9339,7 @@
                 gridEl.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: #a0aec0; padding: 24px;">조건에 해당하는 룰렛템이 없습니다.</div>`;
             } else {
                 gridEl.innerHTML = displayItems.map(item => {
-                    const itemApps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === item.id);
+                    const itemApps = getValidRouletteAppsForItem(item.id);
                     const stInfo = evaluateRouletteItemState(item, itemApps.length, nowEpoch);
                     const isClosedCard = (stInfo.state === 'closed' || stInfo.state === 'expired_cooldown');
                     const isApplied = myAppliedItemIds.has(item.id);
@@ -9519,6 +9522,57 @@
             return Number(item.cashPrice) > 0 ? Number(item.cashPrice) : (itemScore * 20000);
         }
 
+        function isRouletteApplicantValid(app) {
+            if (!app || !app.uid) return false;
+            const hasMembersLoaded = membersData && Object.keys(membersData).length > 0;
+            if (!hasMembersLoaded) return true;
+            const mem = membersData[app.uid];
+            return Boolean(mem && mem.approved !== false);
+        }
+
+        function getValidRouletteAppsForItem(itemId) {
+            return Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === itemId && isRouletteApplicantValid(a));
+        }
+
+        async function removeRouletteAppsForMember(uid) {
+            if (!uid) return;
+            const keysToRemove = [];
+            for (const [appKey, app] of Object.entries(rouletteAppsData || {})) {
+                if (!app || app.uid !== uid) continue;
+                const item = rouletteItemsData[app.itemId];
+                if (item && item.status === 'closed') continue;
+                keysToRemove.push(appKey);
+            }
+            for (const appKey of keysToRemove) {
+                delete rouletteAppsData[appKey];
+                await remove(ref(db, `settings/rouletteApps/${appKey}`));
+            }
+        }
+
+        window.adminRemoveRouletteApplicant = async function(itemId, uid) {
+            if (!isOperator(currentUser)) return;
+            const lockKey = `adminRemApp::${itemId}::${uid}`;
+            if (pendingRouletteActions.has(lockKey)) return;
+            pendingRouletteActions.add(lockKey);
+            try {
+                const item = rouletteItemsData[itemId];
+                const mem = membersData[uid];
+                const appEntry = Object.entries(rouletteAppsData || {}).find(([, a]) => a && a.itemId === itemId && a.uid === uid);
+                if (!appEntry) return;
+                const [appKey, appObj] = appEntry;
+                const targetName = mem ? mem.name : (appObj.userName || uid);
+                const itemName = item ? item.name : itemId;
+                if (!confirm(`[${itemName}] 신청자 목록에서 [${targetName}]님을 제외(신청 취소)하시겠습니까?`)) return;
+
+                delete rouletteAppsData[appKey];
+                await remove(ref(db, `settings/rouletteApps/${appKey}`));
+                renderAdminRouletteManage();
+                renderMemberRouletteList();
+            } finally {
+                pendingRouletteActions.delete(lockKey);
+            }
+        };
+
         async function removeWinnerFromOtherOpenRouletteApps(winnerUids, wonItemId) {
             const uidSet = new Set(Array.isArray(winnerUids) ? winnerUids : [winnerUids]);
             if (uidSet.size === 0) return;
@@ -9547,7 +9601,7 @@
                 return;
             }
             const nowEpoch = getSyncedEpochMs();
-            const itemApps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === itemId);
+            const itemApps = getValidRouletteAppsForItem(itemId);
             const stInfo = evaluateRouletteItemState(item, itemApps.length, nowEpoch);
             if (stInfo.state !== 'open') {
                 alert("현재 신청 가능한 시간이 아니거나 이미 마감된 룰렛템입니다.");
@@ -9567,7 +9621,7 @@
             const activeCountableItemsMap = {};
             Object.values(rouletteItemsData || {}).forEach(it => {
                 if (!it) return;
-                const cnt = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === it.id).length;
+                const cnt = getValidRouletteAppsForItem(it.id).length;
                 const s = evaluateRouletteItemState(it, cnt, nowEpoch);
                 if (s.state === 'open' || s.state === 'draw_waiting' || s.state === 'upcoming') {
                     activeCountableItemsMap[it.id] = it;
@@ -9625,7 +9679,7 @@
                 const item = rouletteItemsData[itemId];
                 if (item) {
                     const nowEpoch = getSyncedEpochMs();
-                    const itemApps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === itemId);
+                    const itemApps = getValidRouletteAppsForItem(itemId);
                     const stInfo = evaluateRouletteItemState(item, itemApps.length, nowEpoch);
                     if (stInfo.state !== 'open') {
                         alert("신청 마감 시간이 지나 신청을 취소할 수 없습니다.");
@@ -9653,8 +9707,8 @@
             const items = Object.values(rouletteItemsData || {})
                 .filter(Boolean)
                 .sort((a, b) => {
-                    const appsA = Object.values(rouletteAppsData || {}).filter(x => x && x.itemId === a.id).length;
-                    const appsB = Object.values(rouletteAppsData || {}).filter(x => x && x.itemId === b.id).length;
+                    const appsA = getValidRouletteAppsForItem(a.id).length;
+                    const appsB = getValidRouletteAppsForItem(b.id).length;
                     const stAObj = evaluateRouletteItemState(a, appsA, nowEpoch);
                     const stBObj = evaluateRouletteItemState(b, appsB, nowEpoch);
                     const dueA = (stAObj.state !== 'closed' && stAObj.drawTs > 0 && nowEpoch >= stAObj.drawTs && appsA > 0) ? 0 : 1;
@@ -9674,7 +9728,7 @@
                 listEl.innerHTML = `<div style="text-align: center; color: #a0aec0; padding: 18px;">등록된 룰렛템이 없습니다.</div>`;
             } else {
                 listEl.innerHTML = items.map(item => {
-                    const apps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === item.id);
+                    const apps = getValidRouletteAppsForItem(item.id);
                     const stInfo = evaluateRouletteItemState(item, apps.length, nowEpoch);
                     const isClosed = (stInfo.state === 'closed');
                     const winners = stInfo.winners;
@@ -9757,8 +9811,16 @@
                             <div style="font-size:11.5px; color:#a0aec0; margin-bottom:6px;">
                                 신청 기간: <b style="color:#cbd5e0;">${escapeHtml(startLabel)} ~ ${escapeHtml(endLabel)}</b> · 추첨 일시: <b style="color:#68d391;">${escapeHtml(drawLabel)}</b>
                             </div>
-                            <div style="font-size:12px; color:#cbd5e0; margin-bottom:8px;">
-                                신청 인원: <b>${apps.length}명</b> ${apps.length > 0 ? '(' + apps.map(a => escapeHtml(membersData[a.uid]?.name || a.userName)).join(', ') + ')' : ''}
+                            <div style="font-size:12px; color:#cbd5e0; margin-bottom:8px; display:flex; align-items:center; flex-wrap:wrap; gap:5px;">
+                                <span>신청 인원: <b>${apps.length}명</b></span>
+                                ${apps.map(a => {
+                                    const dispName = escapeHtml(membersData[a.uid]?.name || a.userName);
+                                    const canRemoveApp = !isClosed && !winnerUidsSet.has(a.uid);
+                                    const delBtn = canRemoveApp
+                                        ? `<button type="button" class="rl-app-chip-del" title="신청 제외" onclick="adminRemoveRouletteApplicant('${safeItemId}', '${escapeAttr(a.uid)}')">✕</button>`
+                                        : '';
+                                    return `<span class="rl-app-chip"><span>${dispName}</span>${delBtn}</span>`;
+                                }).join('')}
                             </div>
                             ${winnersBannerHtml}
                             ${winnerControlHtml}
@@ -9836,7 +9898,7 @@
             const totalQty = Math.max(1, parseInt(item.quantity || 1, 10));
             const remainQty = Math.max(0, totalQty - winners.length);
             const winnerUidsSet = new Set(winners.map(w => w.uid));
-            const remApps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === itemId && !winnerUidsSet.has(a.uid));
+            const remApps = getValidRouletteAppsForItem(itemId).filter(a => !winnerUidsSet.has(a.uid));
             if (remApps.length === 0) return;
 
             const targets = remApps.slice(0, remainQty);
@@ -9893,7 +9955,7 @@
             const nowEpoch = getSyncedEpochMs();
             const dueItems = Object.values(rouletteItemsData || {}).filter(it => {
                 if (!it || it.status === 'closed') return false;
-                const apps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === it.id);
+                const apps = getValidRouletteAppsForItem(it.id);
                 const st = evaluateRouletteItemState(it, apps.length, nowEpoch);
                 return st.drawTs > 0 && nowEpoch >= st.drawTs && st.remainQty > 0 && apps.length > 0;
             }).sort((a, b) => {
@@ -9918,7 +9980,7 @@
                 const totalQty = Math.max(1, parseInt(item.quantity || 1, 10));
                 const remainQty = Math.max(0, totalQty - winners.length);
                 const winnerUidsSet = new Set(winners.map(w => w.uid));
-                const apps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === item.id && !winnerUidsSet.has(a.uid));
+                const apps = getValidRouletteAppsForItem(item.id).filter(a => !winnerUidsSet.has(a.uid));
                 if (apps.length === 0 || remainQty <= 0) continue;
 
                 const picked = [...apps].sort(() => Math.random() - 0.5).slice(0, remainQty);
@@ -10005,7 +10067,7 @@
         window.copyRouletteApplicantsList = function(itemId) {
             const item = rouletteItemsData[itemId];
             if (!item) return;
-            const apps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === itemId);
+            const apps = getValidRouletteAppsForItem(itemId);
             if (apps.length === 0) {
                 alert("복사할 신청자가 없습니다.");
                 return;
@@ -10121,7 +10183,7 @@
             if (remainQty <= 0) return;
 
             const winnerUidsSet = new Set(winners.map(w => w.uid));
-            const apps = Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === itemId && !winnerUidsSet.has(a.uid));
+            const apps = getValidRouletteAppsForItem(itemId).filter(a => !winnerUidsSet.has(a.uid));
             if (apps.length === 0) {
                 alert("추첨 가능한 잔여 신청자가 없습니다.");
                 return;
@@ -11879,6 +11941,7 @@
 
             try {
                 await remove(ref(db, `members/${uid}`));
+                await removeRouletteAppsForMember(uid);
                 alert(`[${name}] 회원의 데이터가 DB에서 영구 삭제되었습니다.`);
                 forceRefreshAdminData();
             } catch (err) {
@@ -11956,6 +12019,9 @@
             renderRawMembersViewer();
             renderPendingSidebarList();
             await remove(ref(db, `members/${uid}`));
+            await removeRouletteAppsForMember(uid);
+            renderMemberRouletteList();
+            renderAdminRouletteManage();
             loadRankingData();
         };
 
