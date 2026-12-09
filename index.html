@@ -319,6 +319,25 @@
             border-radius: 7px;
             margin-top: 8px;
         }
+        .slot-db-diag-details {
+            margin-bottom: 10px;
+        }
+        .slot-db-diag-details summary {
+            list-style: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: #a0aec0;
+            background: rgba(18, 13, 34, 0.75);
+            border: 1px solid #2a1f4e;
+            border-radius: 6px;
+            padding: 4px 9px;
+            user-select: none;
+        }
+        .slot-db-diag-details summary::-webkit-details-marker { display: none; }
+        .slot-db-diag-details summary:hover { border-color: #6b46c1; color: #d6bcfa; }
         .slot-db-diag-strip {
             display: flex;
             flex-wrap: wrap;
@@ -328,10 +347,13 @@
             border: 1px solid #2a1f4e;
             border-radius: 8px;
             padding: 7px 11px;
-            margin-bottom: 12px;
+            margin-top: 6px;
             font-size: 11.5px;
             color: #a0aec0;
         }
+        .nowrap-cell { white-space: nowrap; }
+        .class-tag-inline { font-size: 11px; color: #b794f4; white-space: nowrap; }
+        .end-time-sub { display: block; font-size: 11px; color: #a0aec0; margin-top: 2px; white-space: nowrap; }
         .slot-db-diag-pill {
             background: #1b1433;
             border: 1px solid #44337a;
@@ -656,28 +678,101 @@
 
         @media (max-width: 800px) {
             .app-wrapper { flex-direction: column; }
-            .sidebar { width: 100%; padding: 15px; border-right: none; border-bottom: 1px solid #2a1f4e; }
-            .logo-img { max-width: 220px; margin: 0 auto; }
+            .sidebar { width: 100%; padding: 12px 14px; border-right: none; border-bottom: 1px solid #2a1f4e; }
+            .logo-img { max-width: 190px; margin: 0 auto; }
             .menu-list { display: none; }
-            .mobile-bottom-nav { display: flex; }
-            body { padding-bottom: 70px; }
-            .tab-content { padding: 14px 12px; }
-            .boss-card { padding: 14px 12px; }
-            .action-box { padding: 12px; }
-            .card-party-box { padding: 10px 8px; overflow-x: auto; }
-            .card-party-box table { min-width: 0; width: 100%; font-size: 12px; table-layout: auto; }
-            .card-party-box th, .card-party-box td { padding: 8px 4px; word-break: keep-all; }
-            .card-party-box th:first-child, .card-party-box td:first-child { width: 26px; text-align: center; }
-            .card-party-box .status-chip { padding: 2px 6px; font-size: 11px; }
+            .mobile-bottom-nav { display: flex; padding: 6px 2px; }
+            .mobile-nav-item { min-width: 56px; font-size: 10.5px; padding: 2px 2px; }
+            header { padding: 12px 14px; font-size: 13px; }
+            .live-clock { padding: 6px 10px; font-size: 12px; }
+            body { padding-bottom: 68px; }
+            .tab-content { padding: 12px 10px; }
+            .panel-box { padding: 12px 10px; margin-bottom: 14px; }
+            .boss-card { padding: 13px 10px; }
+            .action-box { padding: 11px; gap: 10px; }
+            .card-party-box { padding: 8px 6px; overflow-x: auto; }
+            .card-party-box table { min-width: 0; width: 100%; font-size: 11.5px; table-layout: auto; }
+            .card-party-box th, .card-party-box td { padding: 7px 3px; word-break: keep-all; }
+            .card-party-box th:first-child, .card-party-box td:first-child { width: 24px; text-align: center; }
+            .card-party-box .status-chip { padding: 2px 5px; font-size: 10.5px; }
             .next-boss-strip { padding: 10px 12px; font-size: 12px; }
             .boss-banner { flex-direction: column; }
-            .boss-illust-wrap { width: 100%; height: 130px; }
+            .boss-illust-wrap { width: 100%; height: 120px; }
             .boss-illust-img {
                 mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%);
                 -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%);
             }
-            .boss-banner-right { width: 100%; border-left: none; border-top: 1px solid rgba(183, 148, 244, 0.2); padding: 14px 18px; }
-            
+            .boss-banner-right { width: 100%; border-left: none; border-top: 1px solid rgba(183, 148, 244, 0.2); padding: 12px 14px; }
+
+            /* 1. 보스 시간표: 모바일 가로 스크롤 제거 및 한 화면 맞춤 */
+            .sched-table { min-width: 0 !important; width: 100%; font-size: 11.5px; table-layout: auto; }
+            .sched-table th, .sched-table td { padding: 7px 4px; word-break: keep-all; }
+            .sched-table th:nth-child(1), .sched-table td:nth-child(1) { width: 44px; white-space: nowrap; }
+            .sched-table th:nth-child(2), .sched-table td:nth-child(2) { width: 64px; white-space: nowrap; }
+            .sched-table th:nth-child(4), .sched-table td:nth-child(4) { width: 38px; white-space: nowrap; text-align: center; }
+            .sched-table th:nth-child(5), .sched-table td:nth-child(5) { font-size: 10.5px; line-height: 1.35; }
+
+            /* 2. 내 활동 테이블: 모바일 컴팩트 카드형 행 전환 (세로 쪼개짐 완벽 방지) */
+            #tab-activity table { min-width: 0 !important; width: 100%; }
+            #tab-activity thead { display: none; }
+            #tab-activity tbody, #tab-activity tr { display: block; width: 100%; }
+            #tab-activity tbody tr {
+                background: #120d22;
+                border: 1px solid #2a1f4e;
+                border-radius: 10px;
+                padding: 10px 12px;
+                margin-bottom: 8px;
+                position: relative;
+            }
+            #tab-activity tbody tr td {
+                display: inline-block;
+                border: none;
+                padding: 2px 0;
+                font-size: 12px;
+                vertical-align: middle;
+            }
+            #my-activity-boss-tbody tr td:nth-child(1) { font-size: 11px; color: #a0aec0; margin-right: 8px; }
+            #my-activity-boss-tbody tr td:nth-child(2) { font-size: 13.5px; font-weight: bold; color: #e9d8fd; margin-right: 6px; }
+            #my-activity-boss-tbody tr td:nth-child(6) { float: right; font-size: 13px; }
+            #my-activity-boss-tbody tr td:nth-child(3) { display: block; font-size: 11.5px; color: #cbd5e0; margin-top: 4px; }
+            #my-activity-boss-tbody tr td:nth-child(4) { font-size: 11.5px; color: #b794f4; margin-right: 8px; margin-top: 3px; }
+            #my-activity-boss-tbody tr td:nth-child(5) { margin-top: 3px; }
+            #my-activity-boss-tbody tr td[colspan], #my-activity-bonus-tbody tr td[colspan] { display: block; text-align: center; width: 100%; }
+            #my-activity-bonus-tbody tr td:nth-child(1) { font-size: 11px; color: #a0aec0; margin-right: 8px; }
+            #my-activity-bonus-tbody tr td:nth-child(2) { font-size: 13px; font-weight: bold; }
+            #my-activity-bonus-tbody tr td:nth-child(3) { display: block; font-size: 12px; color: #e2e8f0; margin-top: 3px; }
+            #my-activity-bonus-tbody tr td:nth-child(4) { display: block; font-size: 11px; color: #a0aec0; margin-top: 2px; }
+
+            /* 3. 랭킹/점수 요약 표: 모바일 줄바꿈·잘림 방지 */
+            #tab-ranking .panel-box:nth-of-type(1) table { min-width: 0 !important; width: 100%; font-size: 11px; }
+            #tab-ranking .panel-box:nth-of-type(1) th,
+            #tab-ranking .panel-box:nth-of-type(1) td { padding: 6px 2px; white-space: nowrap; text-align: center; }
+            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(2),
+            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(2) { text-align: left; white-space: normal; word-break: keep-all; min-width: 68px; }
+            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(7),
+            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(7) { display: none; }
+            .rank-sub-line { display: block; font-size: 10px; line-height: 1.25; margin-top: 1px; }
+
+            /* 4. 분배 내역 표: 1주차/2주차/합계/분배금/지급여부 한 줄 깔끔 정렬 */
+            #tab-distribution table { min-width: 0 !important; width: 100%; font-size: 11px; }
+            #tab-distribution th, #tab-distribution td { padding: 7px 3px; white-space: nowrap; }
+            #tab-distribution th:nth-child(1), #tab-distribution td:nth-child(1) { width: 38px; text-align: center; }
+            #tab-distribution th:nth-child(2), #tab-distribution td:nth-child(2) { white-space: normal; word-break: keep-all; }
+            #tab-distribution th:nth-child(3), #tab-distribution td:nth-child(3),
+            #tab-distribution th:nth-child(4), #tab-distribution td:nth-child(4),
+            #tab-distribution th:nth-child(5), #tab-distribution td:nth-child(5) { text-align: right; padding-right: 4px; }
+            #tab-distribution th:nth-child(6), #tab-distribution td:nth-child(6) { text-align: right; padding-right: 5px; }
+            #tab-distribution th:nth-child(7), #tab-distribution td:nth-child(7) { width: auto !important; text-align: center; }
+            #tab-distribution .status-chip { padding: 2px 5px; font-size: 10px; }
+
+            /* 5. 전리품 & 룰렛 신청 상단 폼 모바일 정렬 */
+            #tab-items .admin-form > input,
+            #tab-items .admin-form > div,
+            #tab-items .admin-form > button { width: 100% !important; min-width: 0 !important; flex: none !important; }
+            #tab-items #item-acquired-date { flex: 1; min-width: 0 !important; }
+            .rl-cat-btn { padding: 5px 9px; font-size: 11.5px; min-height: 32px; }
+            .roulette-grid { grid-template-columns: 1fr; gap: 12px; }
+
             .excel-table th.sticky-col-1, .excel-table td.sticky-col-1 { width: 90px; min-width: 90px; max-width: 90px; left: 0; }
             .excel-table th.sticky-col-2, .excel-table td.sticky-col-2 { width: 65px; min-width: 65px; max-width: 65px; left: 90px; }
         }
@@ -989,7 +1084,7 @@
     </nav>
 
     <div class="login-screen" id="login-screen">
-        <div class="login-box">
+        <div class="login-<div class="sub-box">
             <h1 id="auth-title">퓨리 혈맹 로그인</h1>
             <p id="auth-desc">캐릭터명과 비밀번호를 입력하세요.<br><span style="font-size:11px; color:#718096;">비밀번호 분실·초기화는 운영진에게 문의하세요.</span></p>
             <div class="input-group">
@@ -1126,7 +1221,7 @@
                     <div class="boss-main-col">
                         <div id="boss-cards-container"></div>
 
-                        <div class="panel-box">
+                        <div class="panel-<div class="sub-box">
                             <div style="font-weight: bold; margin-bottom: 6px; color: #d6bcfa; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                 <span>보스 시간표 (다가올 일정 4개 · KST 한국시간 기준)</span>
                                 <span style="font-size: 12px; color: #fbd38d;">★ 메인타임(03, 09, 15, 21시) 혈맹 필수 참여</span>
@@ -1157,7 +1252,7 @@
                             <div id="my-today-timeline-container" class="my-timeline-list">
                                 <div style="color: #a0aec0; font-size: 12px; text-align: center; padding: 14px 0;">일정 불러오는 중...</div>
                             </div>
-                            <div class="today-summary-box">
+                            <div class="today-summary-<div class="sub-box">
                                 <div>
                                     <div style="font-size: 11px; color: #b794f4; font-weight: bold;">오늘 총 참여 시간</div>
                                     <div id="my-today-total-time" class="today-summary-val">00시간 00분</div>
@@ -1174,7 +1269,7 @@
                                 <span>☑️ 참여 시스템 안내</span>
                                 <button id="edit-guide-btn" class="btn-sm secondary" style="display:none; padding: 3px 9px; font-size: 11px; min-height: 26px;" onclick="toggleSystemGuideEdit()">수정</button>
                             </div>
-                            <div id="system-guide-view" class="guide-content-box"></div>
+                            <div id="system-guide-view" class="guide-content-<div class="sub-box"></div>
                             <div id="system-guide-edit-box" style="display: none;">
                                 <div style="margin-bottom: 8px; background: #120d22; border: 1px solid #2a1f4e; border-radius: 8px; padding: 8px;">
                                     <div style="font-size: 11.5px; color: #fbd38d; font-weight: bold; margin-bottom: 5px;">🖼️ 안내 이미지 첨부 (권장 가로 550~600px, 세로 자유)</div>
@@ -1248,7 +1343,7 @@
                     </div>
                 </div>
 
-                <div class="panel-box">
+                <div class="panel-<div class="sub-box">
                     <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <span>내 보스 참여 상세 내역</span>
                         <span id="act-boss-table-count" style="font-size: 12px; color: #a0aec0;">총 0건</span>
@@ -1270,7 +1365,7 @@
                     </table>
                 </div>
 
-                <div class="panel-box">
+                <div class="panel-<div class="sub-box">
                     <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <span>내 가감점 상세 이력</span>
                         <span id="act-bonus-table-count" style="font-size: 12px; color: #a0aec0;">총 0건</span>
@@ -1306,7 +1401,7 @@
                         <button class="btn-sm secondary" onclick="downloadLootCSV()" style="padding: 8px 12px; font-size: 12px;">📥 엑셀 다운로드</button>
                     </div>
                 </div>
-                <div class="panel-box">
+                <div class="panel-<div class="sub-box">
                     <p style="font-size: 13px; color: #a0aec0; margin-top: 0;">
 - 혈원 누구나 득템한 아이템과 수량을 등록할 수 있으며, 운영진은 잘못된 내역을 수정 및 관리할 수 있습니다.
                     </p>
@@ -1375,7 +1470,7 @@
                     </div>
                 </div>
 
-                <div class="panel-box">
+                <div class="panel-<div class="sub-box">
                     <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                         <span id="ranking-detail-subtitle">*참여 횟수 세부요약*</span>
                         <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
@@ -1389,16 +1484,16 @@
                     <table>
                         <thead>
                             <tr>
-                                <th style="width: 60px;">순위</th>
+                                <th style="width: 54px;">순위</th>
                                 <th>캐릭터명</th>
-                                <th>★메인</th>
-                                <th>이프/드레</th>
+                                <th>메인</th>
+                                <th>이프/드</th>
                                 <th>카스파</th>
-                                <th>공성/특수</th>
+                                <th>특수</th>
                                 <th>가감점(사유)</th>
-                                <th style="color: #fbd38d;">일일 합계</th>
-                                <th style="color: #90cdf4;">1주차</th>
-                                <th style="color: #9ae6b4;">2주차</th>
+                                <th style="color: #fbd38d;">일일</th>
+                                <th style="color: #90cdf4;">1주</th>
+                                <th style="color: #9ae6b4;">2주</th>
                                 <th style="color: #68d391;">합계</th>
                             </tr>
                         </thead>
@@ -1408,7 +1503,7 @@
                     </table>
                 </div>
 
-                <div class="panel-box">
+                <div class="panel-<div class="sub-box">
                     <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <span>엑셀형 시간대별 출석부 (1일 기준 00시~23시 전 타임 · KST)</span>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
@@ -1497,7 +1592,7 @@
                     </div>
                 </div>
 
-                <div class="panel-box">
+                <div class="panel-<div class="sub-box">
                     <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <span>회차별 분배금 내역 (전 혈원 열람)</span>
                         <input type="text" id="dist-search-input" class="admin-input" placeholder="🔍 캐릭터명 검색..." oninput="renderDistributionTableOnly()" style="width: 160px; padding: 6px 10px; font-size: 13px; min-height: 34px;">
@@ -1511,7 +1606,7 @@
                                 <th>2주차</th>
                                 <th style="color: #68d391;">합계</th>
                                 <th style="color: #fbd38d;">분배금</th>
-                                <th style="width: 130px;">지급 여부</th>
+                                <th>지급 여부</th>
                             </tr>
                         </thead>
                         <tbody id="dist-table-tbody">
@@ -1550,7 +1645,7 @@
                     </div>
                 </div>
 
-                <div class="panel-box">
+                <div class="panel-<div class="sub-box">
                     <div id="rl-cat-btn-group" class="rl-cat-btn-group"></div>
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
                         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
@@ -1568,7 +1663,7 @@
                     </div>
                 </div>
 
-                <div class="panel-box">
+                <div class="panel-<div class="sub-box">
                     <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <span>🏆 최근 추첨 당첨 결과 <span id="rl-latest-win-date-badge" style="font-size: 12px; color: #fbd38d; font-weight: normal;"></span></span>
                         <span style="font-size: 11.5px; color: #a0aec0;">* 가장 최근 추첨일 당첨 내역만 표시됩니다.</span>
@@ -1623,14 +1718,14 @@
                     </div>
                 </div>
 
-                <div class="panel-box">
+                <div class="panel-<div class="sub-box">
                     <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 12px;" id="board-top-section-label">최신 공지</div>
                     <div id="board-featured-container">
                         <div style="text-align: center; color: #a0aec0; padding: 20px;">등록된 공지사항이 없습니다.</div>
                     </div>
                 </div>
 
-                <div class="panel-box">
+                <div class="panel-<div class="sub-box">
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;">
                         <span style="font-weight: bold; color: #d6bcfa;">목록</span>
                         <button class="btn-sm secondary" id="board-archive-toggle-btn" onclick="toggleBoardArchiveList()">접기 / 펼치기</button>
@@ -1657,7 +1752,7 @@
                 </div>
 
                 <div id="admin-sub-schedule" class="admin-sub-content active">
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 6px;">📌 정규 고정 보스 일정 추가 및 관리 (전체 목록 항시 수정 / 오픈 시간 설정)</div>
                         <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 12px;">
 - 기본 정규 보스와 추가 정규 보스를 모두 관리할 수 있습니다. (기본값: 카스파·네크·드레이크·이프 15분 전 오픈 / 그 외 30분 전 오픈, 수정 시 이후 일정부터 적용)
@@ -1693,7 +1788,7 @@
                         <div id="fixed-schedule-list" style="font-size: 13px; color: #cbd5e0; margin-top: 10px;">정규 보스 목록을 불러오는 중입니다...</div>
                     </div>
 
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px;">추가 특별 보스 일정 등록 (매일, 요일별 반복 또는 1회성 특정 날짜 지정 가능)</div>
                         <div class="admin-form">
                             <select id="schedule-type" class="admin-input" onchange="toggleScheduleTypeInput()">
@@ -1732,7 +1827,7 @@
                         <div id="custom-schedule-list" style="font-size: 13px; color: #cbd5e0; margin-top: 10px;">등록된 특별 일정이 없습니다.</div>
                     </div>
 
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #fbd38d; margin-bottom: 6px;">🖼️ 보스별 카드 좌측 대형 일러스트 이미지 설정</div>
                         <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 10px;">
 - 보스 이름에 키워드가 포함될 때 카드 왼쪽에 표시할 이미지 파일명 또는 URL을 지정합니다.
@@ -1747,7 +1842,7 @@
                 </div>
 
                 <div id="admin-sub-oman" class="admin-sub-content">
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #fbd38d; margin-bottom: 6px;">🏰 오만의 탑 일정 및 층별 배점 설정 (별도 예외 관리)</div>
                         <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 12px; line-height: 1.55;">
 - 오만의 탑은 보스 정각 <b>1시간 전 오픈</b>되며, 한 카드 내 층별 탭 전환으로 각 층 인원 확인 및 순차 참여(이전 층 완료 후 이동)가 적용됩니다.<br>
@@ -1781,7 +1876,7 @@
                         </div>
                     </div>
 
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 6px;">🪜 오만의 탑 층별 목록 및 차등 배점 관리 (100층까지 자유 확장 가능)</div>
                         <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 12px;">
 - 층 이름(예: 10층, 20층, 30층, 40층, 50층...)과 층별 획득 점수를 추가·수정·삭제할 수 있습니다.
@@ -1796,7 +1891,7 @@
                 </div>
 
                 <div id="admin-sub-score" class="admin-sub-content">
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px;">
                             <span style="font-weight: bold; color: #d6bcfa;">보스별 차등 점수 관리</span>
                             <button class="btn-sm secondary" style="padding: 4px 10px; font-size: 11px; min-height: 28px;" onclick="restoreDefaultBossScores()">🔄 기본 점수 기준 복구</button>
@@ -1810,7 +1905,7 @@
                         <div id="boss-score-list" style="font-size: 13px; color: #cbd5e0; margin-top: 10px;">로딩 중...</div>
                     </div>
 
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 12px;">가감점 부여 및 일자별 관리/삭제</div>
                         <div class="sub-box" style="margin-bottom: 0;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
@@ -1851,7 +1946,7 @@
 
                 <!-- 운영진 관리: 혈원 총점 확인 전용 탭 -->
                 <div id="admin-sub-member_scores" class="admin-sub-content">
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                             <span>📊 전체 혈원 누적 · 월간 · 차감 · 잔여 점수 조회 (운영진 전용)</span>
                             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
@@ -1895,7 +1990,7 @@
 
                 <!-- 운영진 관리: 룰렛템 등록 · 당첨 확정 · 중복 제한 해제 탭 -->
                 <div id="admin-sub-roulette_manage" class="admin-sub-content">
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #fbd38d; margin-bottom: 6px;">🎁 신규 룰렛템 등록 및 공통 기준 설정 (현금 2만 원당 1점 반올림)</div>
                         <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 12px; line-height: 1.55;">
 - 상단의 <b>1만 아데나당 시세</b>와 <b>3종 일시(신청 시작 · 마감 · 추첨 일시)</b>는 저장 후 연속 등록 및 새로고침 시에도 유지됩니다.<br>
@@ -1929,7 +2024,7 @@
                         </div>
 
                         <!-- 개별 / 묶음 룰렛템 등록 및 수정 폼 -->
-                        <div class="sub-box">
+                        <div class="sub-<div class="sub-box">
                             <input type="hidden" id="admin-rl-edit-id" value="">
                             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
                                 <span id="admin-rl-form-mode-label" style="font-size: 13px; font-weight: bold; color: #68d391;">➕ 새 룰렛템 입력</span>
@@ -2023,7 +2118,7 @@
                         </div>
                     </div>
 
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                             <span>📋 등록된 룰렛템 목록 및 신청자 추첨 · 당첨 확정</span>
                             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
@@ -2037,7 +2132,7 @@
                         </div>
                     </div>
 
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #fbd38d; margin-bottom: 6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                             <span>🏆 룰렛템 당첨 이력 및 중복 신청 제한 관리 (운영진 전체 열람)</span>
                             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -2070,13 +2165,13 @@
 
                 <!-- 운영진 관리: 통합 출석관리 탭 (날짜별 출석 조회 + 디스코드 캡처 붙여넣기/업로드 OCR 유사매칭 + 수동 추가/개별 제외/전체 삭제) -->
                 <div id="admin-sub-capture_att" class="admin-sub-content">
-                    <div class="panel-box">
-                        <div style="font-weight: bold; color: #fbd38d; margin-bottom: 6px;">📋 출석관리 (날짜별 보스 출석 조회 · 디스코드 캡처 자동 인식 · 수동 추가/제외)</div>
+                    <div class="panel-<div class="sub-box">
+                        <div style="font-weight: bold; color: #fbd38d; margin-bottom: 6px;">📋 출석관리 (날짜별 보스 출석 조회 · 닉네임 텍스트 붙여넣기 매칭 · 수동 추가/제외)</div>
                         <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 14px; line-height: 1.55;">
-- 날짜와 보스 시간대를 선택하면 기존 출석 명단 조회·개별 제외·전체 삭제가 가능하며, 디스코드 캡처 이미지를 <b>Ctrl+V 붙여넣기</b> 또는 파일로 넣으면 자동 인식(유사 매칭 포함)으로 일괄 출석 추가가 가능합니다.
+- 날짜와 보스 시간대를 선택하면 기존 출석 명단 조회·개별 제외·전체 삭제가 가능하며, 복사한 닉네임 텍스트를 붙여넣으면 자동 매칭(유사 매칭 포함)으로 출석 명단을 빠르게 반영할 수 있습니다.
                         </p>
 
-                        <div class="sub-box">
+                        <div class="sub-<div class="sub-box">
                             <div style="font-weight: bold; color: #d6bcfa; font-size: 13px; margin-bottom: 8px;">1단계. 대상 날짜 및 보스 시간대 선택</div>
                             <div class="admin-form" style="margin-bottom: 6px;">
                                 <input type="date" id="retro-att-date" class="admin-input" onchange="populateRetroSlotOptions()" style="padding: 7px; font-size: 13px;">
@@ -2088,26 +2183,23 @@
                             <div id="retro-slot-status-info" style="font-size: 12px; color: #68d391;">날짜와 보스 시간대를 선택하면 현재 등록된 인원이 표시됩니다.</div>
                         </div>
 
-                        <div class="sub-box">
-                            <div style="font-weight: bold; color: #d6bcfa; font-size: 13px; margin-bottom: 8px;">2단계. 디스코드 캡처 이미지 붙여넣기 (Ctrl+V) 또는 파일 선택</div>
-                            <div id="discord-paste-zone" class="paste-drop-zone" tabindex="0" onclick="this.focus()">
-                                📋 여기를 클릭한 뒤 <b>Ctrl + V</b> 로 복사한 디스코드 캡처 이미지를 바로 붙여넣으세요! (탭이 열려 있으면 어디서든 Ctrl+V 가능)
+                        <div class="sub-box" id="nick-paste-<div class="sub-box">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <span style="font-weight: bold; color: #d6bcfa; font-size: 13px;">2단계. 닉네임 텍스트 붙여넣기 매칭</span>
+                                <button type="button" class="btn-sm secondary" id="nick-paste-toggle-btn" style="padding: 4px 10px; font-size: 11.5px; min-height: 30px;" onclick="toggleNickPastePanel()">접기</button>
                             </div>
-                            <div class="admin-form" style="margin-bottom: 8px;">
-                                <input type="file" id="discord-ocr-file" accept="image/*" class="admin-input" style="flex: 1; min-width: 220px; padding: 7px;" onchange="runDiscordCaptureOCR(this)">
-                                <button type="button" class="btn-sm secondary" onclick="rerunDiscordOCR()">🔄 이미지 다시 인식</button>
-                            </div>
-                            <div id="ocr-progress-status" style="font-size: 12px; color: #fbd38d; margin-bottom: 6px;"></div>
-                            <div id="ocr-preview-wrap" style="display: none; gap: 12px; flex-wrap: wrap; align-items: flex-start; margin-top: 8px;">
-                                <img id="ocr-image-preview" src="" alt="캡처 미리보기" style="max-width: 260px; max-height: 220px; border-radius: 8px; border: 1px solid #44337a; object-fit: contain; background: #0d0918;">
-                                <div style="flex: 1; min-width: 220px;">
-                                    <div style="font-size: 11.5px; color: #a0aec0; margin-bottom: 4px;">인식된 원문 텍스트 (참고용):</div>
-                                    <pre id="ocr-raw-text-box" style="margin: 0; background: #0d0918; border: 1px solid #2a1f4e; border-radius: 6px; padding: 8px; font-size: 11px; color: #cbd5e0; max-height: 185px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;"></pre>
+                            <div id="nick-paste-panel-body" style="margin-top: 10px;">
+                                <textarea id="discord-nick-paste-input" class="admin-input" placeholder="복사한 닉네임을 붙여넣으세요 (줄바꿈, 쉼표, 공백, [직급] 혼용 가능)&#10;예) 스튜, 빙구씨 [기사], 김선구" style="width: 100%; height: 92px; resize: vertical; font-size: 12.5px; margin-bottom: 8px;"></textarea>
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                    <button type="button" class="btn-sm" onclick="matchPastedNicknames()">🔍 닉네임 매칭 확인</button>
+                                    <button type="button" class="btn-sm success" onclick="applyMatchedNicknamesDirectly()">✅ 매칭 인원 바로 출석 반영</button>
+                                    <button type="button" class="btn-sm secondary" onclick="clearPastedNicknameInput()">지우기</button>
                                 </div>
+                                <div id="nick-match-result-box" style="display: none; margin-top: 10px; background: #0d0918; border: 1px solid #44337a; border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.55;"></div>
                             </div>
                         </div>
 
-                        <div class="sub-box">
+                        <div class="sub-<div class="sub-box">
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
                                 <span style="font-size: 13px; font-weight: bold; color: #d6bcfa;">3단계. 추가 출석 대상 선택 (<span id="retro-checked-count" style="color: #68d391;">0</span>명 선택됨)</span>
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
@@ -2128,7 +2220,7 @@
                 </div>
 
                 <div id="admin-sub-member" class="admin-sub-content">
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px;">혈원 직급 및 권한 관리 (직급 서열순 자동 배치)</div>
                         <table>
                             <thead>
@@ -2146,7 +2238,7 @@
                         </table>
                     </div>
 
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #fbd38d; margin-bottom: 10px;">📋 혈원 닉네임 변경 이력 로그</div>
                         <div id="nickname-history-list" style="font-size: 13px; color: #cbd5e0; max-height: 200px; overflow-y: auto;">
                             변경 이력이 없습니다.
@@ -2155,7 +2247,7 @@
                 </div>
 
                 <div id="admin-sub-notice" class="admin-sub-content">
-                    <div class="panel-box">
+                    <div class="panel-<div class="sub-box">
                         <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px;">혈원 대상 긴급 공지사항 및 마감일시 설정</div>
                         <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 12px;">
 - 지정한 만료 일시까지 모든 혈원에게 팝업으로 노출되며, 시간이 지나면 자동으로 사라집니다.
@@ -5692,9 +5784,9 @@
                             const elapsedSec = Math.max(0, Math.floor((effEndTs - startTs) / 1000));
                             const elMin = Math.floor(elapsedSec / 60);
                             const elSec = elapsedSec % 60;
-                            durationStr = `${elMin}분 ${elSec}초 (${escapeHtml(effEndTime)} 종료)`;
+                            durationStr = `${elMin}분 ${elSec}초<span class="end-time-sub">(${escapeHtml(effEndTime)} 종료)</span>`;
                         } else {
-                            durationStr = `- (${escapeHtml(effEndTime)} 종료)`;
+                            durationStr = `-<span class="end-time-sub">(${escapeHtml(effEndTime)} 종료)</span>`;
                         }
                     } else if (item.optOutLocked) {
                         durationStr = `-`;
@@ -5774,16 +5866,19 @@
                         <div class="btn-group">${buttonsHtml}</div>
                     </div>
                     ${isOperator(currentUser) ? `
-                    <div class="slot-db-diag-strip">
-                        <span class="slot-db-diag-pill">DB 진단 · v15</span>
-                        <span>slotKey: <code>${escapeHtml(activeSched.slotKey)}</code></span>
-                        <span>인원: <b>${pList.filter(p => !p.optOutLocked).length}명</b></span>
-                        <span>완료: <b>${pList.filter(p => !p.optOutLocked && p.status && p.status.includes("참여 완료")).length}명</b></span>
-                        <span>isClosed: <b>${slotObj.isClosed === true ? 'true' : 'false'}</b></span>
-                        <span>reopened: <b>${Boolean(slotObj.reopenedManual || slotObj.reopenedByAdmin) ? 'true' : 'false'}</b></span>
-                        <span>closedReason: <b>${escapeHtml(slotObj.closedReason || '없음')}</b></span>
-                        <button type="button" class="slot-db-wipe-btn" onclick="wipeBossSlotRawNode('${encMonth}','${encSlot}')">🗑️ 슬롯 DB 비우기</button>
-                    </div>` : ''}
+                    <details class="slot-db-diag-details">
+                        <summary>🛠️ 운영진 DB 상태 점검</summary>
+                        <div class="slot-db-diag-strip">
+                            <span class="slot-db-diag-pill">DB 진단</span>
+                            <span>slotKey: <code>${escapeHtml(activeSched.slotKey)}</code></span>
+                            <span>인원: <b>${pList.filter(p => !p.optOutLocked).length}명</b></span>
+                            <span>완료: <b>${pList.filter(p => !p.optOutLocked && p.status && p.status.includes("참여 완료")).length}명</b></span>
+                            <span>isClosed: <b>${slotObj.isClosed === true ? 'true' : 'false'}</b></span>
+                            <span>reopened: <b>${Boolean(slotObj.reopenedManual || slotObj.reopenedByAdmin) ? 'true' : 'false'}</b></span>
+                            <span>closedReason: <b>${escapeHtml(slotObj.closedReason || '없음')}</b></span>
+                            <button type="button" class="slot-db-wipe-btn" onclick="wipeBossSlotRawNode('${encMonth}','${encSlot}')">🗑️ 슬롯 DB 비우기</button>
+                        </div>
+                    </details>` : ''}
                     <div class="card-party-box">
                         <div style="font-weight: bold; margin-bottom: 8px; color: #d6bcfa; font-size: 13px;">실시간 참여 명단 (${escapeHtml(activeSched.name)})</div>
                         <table>
@@ -8283,12 +8378,12 @@
                     const safeNameAttr = escapeAttr(row.name);
                     const profileClickAction = isOperator(currentUser) ? `onclick="openMemberProfileModal('${safeUid}', '${safeNameAttr}')" style="cursor:pointer; color:#d6bcfa; text-decoration:underline;"` : '';
                     const isKing = (idx === 0 && row.roundTotal > 0);
-                    const kingCrown = isKing ? ' 👑 [출석왕]' : '';
+                    const kingCrown = isKing ? '<span class="rank-sub-line" style="color:#fbd38d;">👑출석왕</span>' : '';
 
                     sHtml += `
                         <tr class="${isMe ? 'my-row' : ''}" data-name="${escapeAttr(row.name)}">
                             <td>${idx + 1}위</td>
-                            <td><span ${profileClickAction}><b>${escapeHtml(row.name)}</b> <span style="font-size:11px; color:#b794f4;">[${escapeHtml(row.class)}]</span>${isMe ? ' (나)' : ''}${kingCrown}</span></td>
+                            <td><span ${profileClickAction}><b>${escapeHtml(row.name)}</b> <span class="class-tag-inline">[${escapeHtml(row.class)}]</span>${kingCrown}</span></td>
                             <td>${row.mainCount}회</td>
                             <td>${row.ifritCount}회</td>
                             <td>${row.kaspaCount}회</td>
@@ -8644,7 +8739,7 @@
                 return `
                     <tr class="${isMe ? 'my-row' : ''}" style="${paidRowStyle}">
                         <td>${idx}</td>
-                        <td><b>${escapeHtml(r.name)}</b> <span style="font-size:11px; color:#b794f4;">[${escapeHtml(r.class)}]</span></td>
+                        <td><b>${escapeHtml(r.name)}</b> <span class="class-tag-inline">[${escapeHtml(r.class)}]</span></td>
                         <td style="color: #90cdf4;">${r.w1Score}점</td>
                         <td style="color: #9ae6b4;">${r.w2Score}점</td>
                         <td style="color: #68d391; font-weight: bold;">${r.roundTotal}점</td>
@@ -11560,7 +11655,18 @@
 
             populateRetroMemberCheckboxes(existingUids);
             if (lastOcrRecognizedText) {
-                autoCheckMembersFromOCRText(lastOcrRecognizedText, existingUids);
+                if (lastOcrRecognizedText && lastOcrRecognizedText.trim()) {
+                    const { matchMap, matchedItems, unmatchedTokens } = matchNicknamesAgainstMembers(lastOcrRecognizedText, existingUids);
+                    lastOcrMatchResults = matchMap;
+                    populateRetroMemberCheckboxes(existingUids);
+                    document.querySelectorAll('.retro-user-chk').forEach(chk => {
+                        if (lastOcrMatchResults[chk.value] && !existingUids.has(chk.value)) {
+                            chk.checked = true;
+                        }
+                    });
+                    updateRetroCheckedCount();
+                    renderNicknameMatchSummary(matchedItems, unmatchedTokens);
+                }
             }
 
             if (existingListEl) {
@@ -11773,6 +11879,179 @@
                 }
             });
 
+            return { exactCount, fuzzyCount };
+        }
+
+        window.toggleNickPastePanel = function() {
+            const bodyEl = document.getElementById('nick-paste-panel-body');
+            const btnEl = document.getElementById('nick-paste-toggle-btn');
+            if (!bodyEl || !btnEl) return;
+            const isHidden = bodyEl.style.display === 'none';
+            bodyEl.style.display = isHidden ? 'block' : 'none';
+            btnEl.innerText = isHidden ? '접기' : '펼치기';
+        };
+
+        window.clearPastedNicknameInput = function() {
+            const inp = document.getElementById('discord-nick-paste-input');
+            const resBox = document.getElementById('nick-match-result-box');
+            if (inp) inp.value = '';
+            lastOcrRecognizedText = '';
+            lastOcrMatchResults = {};
+            if (resBox) {
+                resBox.style.display = 'none';
+                resBox.innerHTML = '';
+            }
+            populateRetroMemberCheckboxes();
+        };
+
+        function extractNicknameTokensFromText(rawText) {
+            const tokens = [];
+            const seen = new Set();
+            const stopWords = new Set(['퓨리', '기사', '요정', '법사', '군주', '다엘', '용기사', '환술사', '전사', '검사', '방장', '관리자', '운영진', '부군주', '간부', '총무', '참여', '출석']);
+            const lines = String(rawText || '').split(/\r?\n/);
+
+            lines.forEach(line => {
+                const cleaned = line
+                    .replace(/\[[^\]]*\]/g, ' ')
+                    .replace(/\([^\)]*\)/g, ' ')
+                    .replace(/[0-9]+/g, ' ');
+                const parts = cleaned.split(/[,/\\|·•:\s\-_]+/);
+                parts.forEach(p => {
+                    const displayClean = String(p || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+                    const norm = normalizeNickname(displayClean).replace(/[^가-힣a-z0-9]/g, '');
+                    if (norm.length >= 2 && !stopWords.has(norm) && !seen.has(norm)) {
+                        seen.add(norm);
+                        tokens.push({ raw: displayClean, norm });
+                    }
+                });
+            });
+            return tokens;
+        }
+
+        function matchNicknamesAgainstMembers(rawText, existingUids = new Set()) {
+            const tokens = extractNicknameTokensFromText(rawText);
+            const normFullText = normalizeNickname(rawText).replace(/[^가-힣a-z0-9]/g, '');
+            const matchMap = {};
+            const matchedItems = [];
+            const unmatchedTokens = [];
+
+            const activeMembers = Object.entries(membersData).filter(([uid, m]) =>
+                m && m.approved !== false && m.name && m.name !== 'admin' && uid !== 'admin_account'
+            );
+
+            tokens.forEach(tok => {
+                let bestUid = null;
+                let bestMember = null;
+                let bestType = null;
+                let bestDist = Infinity;
+
+                for (const [uid, mem] of activeMembers) {
+                    const normMem = normalizeNickname(mem.name).replace(/[^가-힣a-z0-9]/g, '');
+                    if (normMem.length < 2) continue;
+                    if (tok.norm === normMem || normFullText.includes(normMem)) {
+                        bestUid = uid;
+                        bestMember = mem;
+                        bestType = 'exact';
+                        bestDist = 0;
+                        break;
+                    }
+                }
+
+                if (!bestUid && tok.norm.length >= 2) {
+                    for (const [uid, mem] of activeMembers) {
+                        const normMem = normalizeNickname(mem.name).replace(/[^가-힣a-z0-9]/g, '');
+                        if (normMem.length < 3 || tok.norm.length < 3) continue;
+                        if (Math.abs(normMem.length - tok.norm.length) > 1) continue;
+                        const dist = calcLevenshteinDistance(tok.norm, normMem);
+                        if (dist === 1 && dist < bestDist) {
+                            bestUid = uid;
+                            bestMember = mem;
+                            bestType = 'fuzzy';
+                            bestDist = dist;
+                        }
+                    }
+                }
+
+                if (bestUid && bestMember) {
+                    if (!matchMap[bestUid]) {
+                        matchMap[bestUid] = bestType;
+                        matchedItems.push({
+                            uid: bestUid,
+                            name: bestMember.name,
+                            className: bestMember.class || '기사',
+                            type: bestType,
+                            already: existingUids.has(bestUid)
+                        });
+                    }
+                } else {
+                    unmatchedTokens.push(tok.raw || tok.norm);
+                }
+            });
+
+            return { matchMap, matchedItems, unmatchedTokens };
+        }
+
+        function renderNicknameMatchSummary(matchedItems, unmatchedTokens) {
+            const box = document.getElementById('nick-match-result-box');
+            if (!box) return;
+            if ((!matchedItems || matchedItems.length === 0) && (!unmatchedTokens || unmatchedTokens.length === 0)) {
+                box.style.display = 'none';
+                box.innerHTML = '';
+                return;
+            }
+
+            const newTargets = matchedItems.filter(it => !it.already);
+            const alreadyTargets = matchedItems.filter(it => it.already);
+
+            const chipsHtml = matchedItems.map(it => {
+                const badge = it.type === 'fuzzy'
+                    ? `<span style="color:#fbd38d; font-size:10.5px;">(유사)</span>`
+                    : `<span style="color:#68d391; font-size:10.5px;">(일치)</span>`;
+                const regTag = it.already
+                    ? `<span style="color:#90cdf4; font-size:10.5px;">·기등록</span>`
+                    : '';
+                return `<span style="display:inline-flex; align-items:center; gap:3px; background:#18122d; border:1px solid ${it.already ? '#3182ce' : '#48bb78'}; color:#f7fafc; padding:2px 8px; border-radius:999px; font-size:11.5px;"><b>${escapeHtml(it.name)}</b>${badge}${regTag}</span>`;
+            }).join(' ');
+
+            const unmatchedHtml = unmatchedTokens.length > 0
+                ? `<div style="margin-top:6px; color:#feb2b2;">⚠️ 미확인 텍스트(${unmatchedTokens.length}건): ${escapeHtml(unmatchedTokens.join(', '))}</div>`
+                : '';
+
+            box.style.display = 'block';
+            box.innerHTML = `
+                <div style="color:#e9d8fd; font-weight:bold; margin-bottom:6px;">
+                    매칭 결과: 총 <span style="color:#68d391;">${matchedItems.length}명</span> 확인 (신규 반영 대상 <span style="color:#fbd38d;">${newTargets.length}명</span> / 기등록 ${alreadyTargets.length}명)
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:5px;">${chipsHtml || '<span style="color:#a0aec0;">일치하는 혈원이 없습니다.</span>'}</div>
+                ${unmatchedHtml}
+            `;
+        }
+
+        window.matchPastedNicknames = async function(silent = false) {
+            const inp = document.getElementById('discord-nick-paste-input');
+            const rawText = inp ? inp.value : '';
+            lastOcrRecognizedText = rawText;
+
+            const dateInput = document.getElementById('retro-att-date');
+            const slotSelect = document.getElementById('retro-att-slot-select');
+            let existingUids = new Set();
+            if (slotSelect && slotSelect.value) {
+                const targetDateStr = (dateInput && dateInput.value) ? dateInput.value : slotSelect.value.split('_')[0];
+                const monthObj = await getMonthAttendanceMap(targetDateStr.slice(0, 7));
+                const parts = (monthObj[slotSelect.value] || {}).participants || {};
+                existingUids = new Set(Object.keys(parts).filter(uid => parts[uid] && !parts[uid].optOutLocked));
+            }
+
+            if (!rawText || !rawText.trim()) {
+                lastOcrMatchResults = {};
+                populateRetroMemberCheckboxes(existingUids);
+                renderNicknameMatchSummary([], []);
+                if (!silent) alert("붙여넣을 닉네임 텍스트를 먼저 입력해 주세요.");
+                return { matchMap: {}, matchedItems: [], unmatchedTokens: [] };
+            }
+
+            const { matchMap, matchedItems, unmatchedTokens } = matchNicknamesAgainstMembers(rawText, existingUids);
+            lastOcrMatchResults = matchMap;
             populateRetroMemberCheckboxes(existingUids);
 
             document.querySelectorAll('.retro-user-chk').forEach(chk => {
@@ -11782,125 +12061,27 @@
                 }
             });
             updateRetroCheckedCount();
-            return { exactCount, fuzzyCount };
-        }
-
-        /* 캔버스 전처리 (2.5배 확대 + 어두운 배경 반전 및 고대비 이진화)로 OCR 한글 인식률 향상 */
-        function preprocessImageForDiscordOCR(imgDataUrl) {
-            return new Promise((resolve) => {
-                const img = new Image();
-                img.onload = () => {
-                    const scale = img.width < 900 ? 2.5 : 1.8;
-                    const w = Math.round(img.width * scale);
-                    const h = Math.round(img.height * scale);
-                    const canvas = document.createElement('canvas');
-                    canvas.width = w;
-                    canvas.height = h;
-                    const ctx = canvas.getContext('2d');
-                    ctx.imageSmoothingEnabled = true;
-                    ctx.imageSmoothingQuality = 'high';
-                    ctx.drawImage(img, 0, 0, w, h);
-
-                    const imgData = ctx.getImageData(0, 0, w, h);
-                    const d = imgData.data;
-                    let totalLum = 0;
-                    for (let i = 0; i < d.length; i += 4) {
-                        totalLum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                    }
-                    const avgLum = totalLum / (d.length / 4);
-                    const isDarkBg = avgLum < 128;
-
-                    for (let i = 0; i < d.length; i += 4) {
-                        let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                        if (isDarkBg) {
-                            lum = 255 - lum;
-                        }
-                        const enhanced = lum < 165 ? Math.max(0, lum * 0.65) : 255;
-                        d[i] = enhanced;
-                        d[i + 1] = enhanced;
-                        d[i + 2] = enhanced;
-                        d[i + 3] = 255;
-                    }
-                    ctx.putImageData(imgData, 0, 0);
-                    resolve(canvas.toDataURL('image/png'));
-                };
-                img.onerror = () => resolve(imgDataUrl);
-                img.src = imgDataUrl;
-            });
-        }
-
-        async function processDiscordImageFileForOCR(file) {
-            const statusEl = document.getElementById('ocr-progress-status');
-            const previewWrap = document.getElementById('ocr-preview-wrap');
-            const previewImg = document.getElementById('ocr-image-preview');
-            const rawTextBox = document.getElementById('ocr-raw-text-box');
-
-            const reader = new FileReader();
-            reader.onload = async (ev) => {
-                const imgDataUrl = ev.target.result;
-                if (previewImg) previewImg.src = imgDataUrl;
-                if (previewWrap) previewWrap.style.display = 'flex';
-                await executeOcrOnImageDataUrl(imgDataUrl, statusEl, rawTextBox);
-            };
-            reader.readAsDataURL(file);
-        }
-
-        window.runDiscordCaptureOCR = async function(inputEl) {
-            if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
-            await processDiscordImageFileForOCR(inputEl.files[0]);
+            renderNicknameMatchSummary(matchedItems, unmatchedTokens);
+            return { matchMap, matchedItems, unmatchedTokens };
         };
 
-        window.rerunDiscordOCR = async function() {
-            const previewImg = document.getElementById('ocr-image-preview');
-            const statusEl = document.getElementById('ocr-progress-status');
-            const rawTextBox = document.getElementById('ocr-raw-text-box');
-            if (!previewImg || !previewImg.src || (!previewImg.src.startsWith('http') && !previewImg.src.startsWith('data:'))) {
-                alert("먼저 디스코드 캡처 이미지를 붙여넣기(Ctrl+V)하거나 파일로 업로드해 주세요.");
+        window.applyMatchedNicknamesDirectly = async function() {
+            if (!isOperator(currentUser)) return;
+            const dateInput = document.getElementById('retro-att-date');
+            const slotSelect = document.getElementById('retro-att-slot-select');
+            if (!dateInput || !dateInput.value || !slotSelect || !slotSelect.value) {
+                alert("1단계에서 대상 날짜와 보스 시간대를 먼저 선택해 주세요.");
                 return;
             }
-            await executeOcrOnImageDataUrl(previewImg.src, statusEl, rawTextBox);
+            const { matchedItems } = await matchPastedNicknames(true);
+            const newTargets = matchedItems.filter(it => !it.already);
+            if (newTargets.length === 0) {
+                alert("새로 출석 반영할 매칭 인원이 없습니다.");
+                return;
+            }
+            await applyRetroactiveAttendance();
         };
 
-        async function executeOcrOnImageDataUrl(imgDataUrl, statusEl, rawTextBox) {
-            if (typeof Tesseract === 'undefined') {
-                if (statusEl) statusEl.innerText = "⚠️ OCR 라이브러리 로딩 중입니다. 잠시 후 다시 시도해 주세요.";
-                return;
-            }
-
-            if (statusEl) statusEl.innerText = "⏳ 이미지 화질 보정(확대/고대비 변환) 및 한글 닉네임 인식 중...";
-            try {
-                const processedDataUrl = await preprocessImageForDiscordOCR(imgDataUrl);
-                const result = await Tesseract.recognize(processedDataUrl, 'kor+eng', {
-                    logger: m => {
-                        if (m.status === 'recognizing text' && statusEl) {
-                            const pct = Math.round((m.progress || 0) * 100);
-                            statusEl.innerText = `⏳ 닉네임 텍스트 분석 중... (${pct}%)`;
-                        }
-                    }
-                });
-                const text = (result && result.data && result.data.text) ? result.data.text : "";
-                lastOcrRecognizedText = text;
-                if (rawTextBox) rawTextBox.innerText = text || "(인식된 텍스트 없음)";
-
-                const dateInput = document.getElementById('retro-att-date');
-                const slotSelect = document.getElementById('retro-att-slot-select');
-                let existingUids = new Set();
-                if (slotSelect && slotSelect.value) {
-                    const targetDateStr = (dateInput && dateInput.value) ? dateInput.value : slotSelect.value.split('_')[0];
-                    const monthObj = await getMonthAttendanceMap(targetDateStr.slice(0, 7));
-                    const parts = (monthObj[slotSelect.value] || {}).participants || {};
-                    existingUids = new Set(Object.keys(parts).filter(uid => parts[uid] && !parts[uid].optOutLocked));
-                }
-
-                const { exactCount, fuzzyCount } = autoCheckMembersFromOCRText(text, existingUids);
-                if (statusEl) {
-                    statusEl.innerText = `✅ 인식 완료! 완전 일치 ${exactCount}명 + 유사 매칭(1글자 보정) ${fuzzyCount}명 확인됨. 아래 체크박스를 검수 후 반영해 주세요.`;
-                }
-            } catch (err) {
-                console.error("OCR 오류:", err);
-                if (statusEl) statusEl.innerText = "❌ 이미지 인식 중 오류가 발생했습니다. 아래에서 수동 체크로 진행할 수 있습니다.";
-            }
-        }
 
         window.applyRetroactiveAttendance = async function() {
             if (!isOperator(currentUser)) return;
