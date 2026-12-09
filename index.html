@@ -8570,9 +8570,17 @@
                 return;
             }
 
-            const filtered = query
-                ? rowsWithAmount.filter(r => (r.name || '').toLowerCase().includes(query))
-                : rowsWithAmount;
+            const rankedRows = rowsWithAmount.map((r, i) => ({ ...r, origRank: i + 1 }));
+            const filtered = (query
+                ? rankedRows.filter(r => (r.name || '').toLowerCase().includes(query))
+                : rankedRows)
+                .slice()
+                .sort((a, b) => {
+                    const paidA = Boolean(a.paid) ? 1 : 0;
+                    const paidB = Boolean(b.paid) ? 1 : 0;
+                    if (paidA !== paidB) return paidA - paidB;
+                    return a.origRank - b.origRank;
+                });
 
             if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #a0aec0; padding: 20px;">해당 회차의 분배 대상 기록이 없습니다.</td></tr>`;
@@ -8580,8 +8588,37 @@
             }
 
             const canCheckPaid = isOperator(currentUser) && isConfirmed;
+            const unpaidList = filtered.filter(r => !r.paid);
+            const paidList = filtered.filter(r => r.paid);
+            let renderOrder = [];
 
-            tbody.innerHTML = filtered.map((r, idx) => {
+            if (paidList.length > 0 && unpaidList.length > 0) {
+                renderOrder = [
+                    ...unpaidList.map(r => ({ type: 'row', r, dispNum: `${r.origRank}위` })),
+                    { type: 'divider', count: paidList.length },
+                    ...paidList.map(r => ({ type: 'row', r, dispNum: `✓ ${r.origRank}위` }))
+                ];
+            } else if (paidList.length > 0 && unpaidList.length === 0) {
+                renderOrder = [
+                    { type: 'divider', count: paidList.length },
+                    ...paidList.map(r => ({ type: 'row', r, dispNum: `✓ ${r.origRank}위` }))
+                ];
+            } else {
+                renderOrder = unpaidList.map(r => ({ type: 'row', r, dispNum: `${r.origRank}위` }));
+            }
+
+            tbody.innerHTML = renderOrder.map((entry) => {
+                if (entry.type === 'divider') {
+                    return `
+                        <tr style="background: rgba(72, 187, 120, 0.12);">
+                            <td colspan="7" style="text-align: center; color: #68d391; font-size: 12px; font-weight: bold; padding: 8px; border-top: 1px solid rgba(72, 187, 120, 0.4); border-bottom: 1px solid rgba(72, 187, 120, 0.4);">
+                                ✓ 지급 완료 목록 (${entry.count}명)
+                            </td>
+                        </tr>
+                    `;
+                }
+                const r = entry.r;
+                const idx = entry.dispNum;
                 const isMe = currentUser && r.uid === currentUser.id;
                 const amountDisplay = (isConfirmed || totalAmount > 0)
                     ? `<span style="color:#fbd38d; font-weight:bold;">${formatWonText(r.calcAmount)}</span>${!isConfirmed ? ' <span style="font-size:11px; color:#a0aec0;">(예상)</span>' : ''}`
@@ -8603,9 +8640,10 @@
                     }
                 }
 
+                const paidRowStyle = r.paid ? 'opacity: 0.72; background: rgba(72, 187, 120, 0.05);' : '';
                 return `
-                    <tr class="${isMe ? 'my-row' : ''}">
-                        <td>${idx + 1}위</td>
+                    <tr class="${isMe ? 'my-row' : ''}" style="${paidRowStyle}">
+                        <td>${idx}</td>
                         <td><b>${escapeHtml(r.name)}</b> <span style="font-size:11px; color:#b794f4;">[${escapeHtml(r.class)}]</span>${isMe ? ' (나)' : ''}</td>
                         <td style="color: #90cdf4;">${r.w1Score}점</td>
                         <td style="color: #9ae6b4;">${r.w2Score}점</td>
@@ -8822,11 +8860,12 @@
                     await set(ref(db, 'settings/distributionSheetUrl'), targetUrl);
                 }
                 const payload = buildConfirmedRoundExportData(selectedRound, savedDist);
+                const formBody = new URLSearchParams();
+                formBody.set('payload', JSON.stringify(payload));
                 await fetch(targetUrl, {
                     method: 'POST',
                     mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
+                    body: formBody
                 });
                 if (statusEl) {
                     statusEl.style.color = '#68d391';
