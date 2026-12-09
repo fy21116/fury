@@ -900,6 +900,24 @@
     </div>
 
     <!-- 운영진 전리품 내역 수정 모달 -->
+    <!-- 운영진 스프레드시트 연동 설정 모달 -->
+    <div id="dist-sheet-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); z-index:3000; justify-content:center; align-items:center; padding:20px;">
+        <div style="background:#18122d; border:2px solid #805ad5; border-radius:12px; padding:24px; max-width:460px; width:100%; box-shadow:0 10px 30px rgba(0,0,0,0.9);">
+            <div style="font-size:17px; font-weight:bold; color:#d6bcfa; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
+                <span>스프레드시트 연동 설정</span>
+                <button type="button" onclick="closeDistributionSheetModal()" style="background:none; border:none; color:#a0aec0; font-size:18px; cursor:pointer;">✕</button>
+            </div>
+            <div class="input-group" style="margin-bottom:14px;">
+                <label>Apps Script 웹 앱 URL</label>
+                <input type="text" id="dist-sheet-url-input" class="login-input" placeholder="https://script.google.com/macros/s/.../exec">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button type="button" class="login-btn" onclick="saveDistributionSheetUrl()" style="margin-top:0; background:#2f855a; min-height:42px; font-size:14px;">저장</button>
+                <button type="button" class="login-btn" onclick="closeDistributionSheetModal()" style="margin-top:0; background:#2d3748; min-height:42px; font-size:14px;">취소</button>
+            </div>
+        </div>
+    </div>
+
     <div id="loot-edit-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); z-index:3000; justify-content:center; align-items:center; padding:20px;">
         <div style="background:#18122d; border:2px solid #805ad5; border-radius:12px; padding:25px; max-width:420px; width:100%; box-shadow:0 10px 30px rgba(0,0,0,0.9);">
             <div style="font-size:18px; font-weight:bold; color:#d6bcfa; margin-bottom:15px; display:flex; justify-content:space-between; align-items:center;">
@@ -1413,6 +1431,7 @@
                     <span>💰 분배 내역 <span style="font-size: 12px; color: #a0aec0; font-weight: normal;">(회차별 2주 확정 점수 기준 · 룰렛템 차감과 무관)</span></span>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                         <select id="dist-round-select" class="month-select" onchange="loadDistributionTab()" style="background:#2d224d; color:#fbd38d; border-color:#805ad5;"></select>
+                        <button class="btn-sm success" onclick="downloadAllConfirmedDistributionsExcel()" style="padding: 6px 12px; font-size: 12px;">📥 엑셀 다운로드 (확정 전체 회차)</button>
                         <button class="btn-sm secondary" onclick="loadDistributionTab()" style="padding: 6px 12px; font-size: 12px;">새로고침</button>
                     </div>
                 </div>
@@ -1440,8 +1459,13 @@
                             <button type="button" class="btn-sm danger" id="dist-unconfirm-btn" style="display:none;" onclick="unconfirmRoundDistribution()">확정 해제 (재정산)</button>
                         </div>
                     </div>
-                    <div id="dist-calc-preview-bar" style="font-size: 13px; color: #e2e8f0; background: #120d22; padding: 10px 14px; border-radius: 8px; border: 1px solid #2a1f4e;">
+                    <div id="dist-calc-preview-bar" style="font-size: 13px; color: #e2e8f0; background: #120d22; padding: 10px 14px; border-radius: 8px; border: 1px solid #2a1f4e; margin-bottom: 10px;">
                         총 분배 금액을 입력하면 1점당 단가와 예상 분배금이 자동 계산됩니다.
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <button type="button" class="btn-sm" id="dist-sheet-sync-btn" style="padding: 7px 14px; font-size: 12px; background: #2b6cb0;" onclick="syncCurrentDistributionToGoogleSheet(false)">📤 구글 시트 동기화</button>
+                        <button type="button" class="btn-sm secondary" style="padding: 7px 14px; font-size: 12px;" onclick="openDistributionSheetModal()">스프레드시트 연동 설정</button>
+                        <span id="dist-sheet-sync-status" style="font-size: 11.5px; color: #a0aec0;"></span>
                     </div>
                 </div>
 
@@ -1452,9 +1476,14 @@
                         <div class="activity-kpi-sub" id="dist-kpi-period">-</div>
                     </div>
                     <div class="activity-kpi-card">
-                        <div class="activity-kpi-label">총 분배 금액</div>
+                        <div class="activity-kpi-label">총 분배 금액 (지급 예정)</div>
                         <div class="activity-kpi-val" id="dist-kpi-total-amount" style="color: #68d391;">0</div>
                         <div class="activity-kpi-sub" id="dist-kpi-unit-price">1점당 단가: -</div>
+                    </div>
+                    <div class="activity-kpi-card" style="border-color: #68d391;">
+                        <div class="activity-kpi-label">지급 완료 금액</div>
+                        <div class="activity-kpi-val" id="dist-kpi-paid-amount" style="color: #68d391;">0원</div>
+                        <div class="activity-kpi-sub" id="dist-kpi-unpaid-amount">미지급 잔여: 0원</div>
                     </div>
                     <div class="activity-kpi-card">
                         <div class="activity-kpi-label">참여 혈원 총 합계 점수</div>
@@ -3243,6 +3272,8 @@
         let rouletteWinHistoryData = {};
         let rouletteSettingsData = { adenaRate: 0, startDt: '', endDt: '', drawDt: '' };
         let distributionsData = {};
+        let distributionSheetUrl = "";
+        let isSyncingDistSheet = false;
         const pendingJoinSlots = new Set();
         const pendingEndSlots = new Set();
         let isDashboardRendering = false;
@@ -3586,6 +3617,14 @@
                 distributionsData = snap.val() || {};
                 loadDistributionTab();
             });
+
+            onValue(ref(db, 'settings/distributionSheetUrl'), (snap) => {
+                distributionSheetUrl = (snap.exists() && snap.val() !== null) ? String(snap.val()).trim() : "";
+                const urlInp = document.getElementById('dist-sheet-url-input');
+                if (urlInp && document.activeElement !== urlInp) {
+                    urlInp.value = distributionSheetUrl;
+                }
+            });
         }
 
         function currentNoticeTextHandler(val) {
@@ -3663,12 +3702,13 @@
                 renderRecentBonusLogs();
                 renderTimetable();
                 renderNicknameHistoryList();
-                const [rlItemsSnap, rlAppsSnap, rlHistSnap, rlCfgSnap, distSnap] = await Promise.all([
+                const [rlItemsSnap, rlAppsSnap, rlHistSnap, rlCfgSnap, distSnap, distSheetSnap] = await Promise.all([
                     get(ref(db, 'settings/rouletteItems')),
                     get(ref(db, 'settings/rouletteApps')),
                     get(ref(db, 'settings/rouletteWinHistory')),
                     get(ref(db, 'settings/rouletteConfig')),
-                    get(ref(db, 'settings/distributions'))
+                    get(ref(db, 'settings/distributions')),
+                    get(ref(db, 'settings/distributionSheetUrl'))
                 ]);
                 if (rlItemsSnap.exists()) rouletteItemsData = rlItemsSnap.val() || {};
                 if (rlAppsSnap.exists()) rouletteAppsData = rlAppsSnap.val() || {};
@@ -3684,6 +3724,11 @@
                     syncRouletteGlobalInputsFromState();
                 }
                 if (distSnap.exists()) distributionsData = distSnap.val() || {};
+                if (distSheetSnap && distSheetSnap.exists() && distSheetSnap.val() !== null) {
+                    distributionSheetUrl = String(distSheetSnap.val()).trim();
+                    const urlInp = document.getElementById('dist-sheet-url-input');
+                    if (urlInp && document.activeElement !== urlInp) urlInp.value = distributionSheetUrl;
+                }
 
                 updateBoardNewBadge();
                 renderBoardTab();
@@ -8470,12 +8515,17 @@
             }));
 
             const paidCount = rowsWithAmount.filter(r => r.paid).length;
+            const totalPayoutAmount = rowsWithAmount.reduce((acc, r) => acc + (Number(r.calcAmount) || 0), 0);
+            const paidAmount = rowsWithAmount.filter(r => r.paid).reduce((acc, r) => acc + (Number(r.calcAmount) || 0), 0);
+            const unpaidAmount = Math.max(0, totalPayoutAmount - paidAmount);
             const myRow = currentUser ? rowsWithAmount.find(r => r.uid === currentUser.id) : null;
 
             const kpiStatus = document.getElementById('dist-kpi-status');
             const kpiPeriod = document.getElementById('dist-kpi-period');
             const kpiAmt = document.getElementById('dist-kpi-total-amount');
             const kpiUnit = document.getElementById('dist-kpi-unit-price');
+            const kpiPaidAmt = document.getElementById('dist-kpi-paid-amount');
+            const kpiUnpaidAmt = document.getElementById('dist-kpi-unpaid-amount');
             const kpiScore = document.getElementById('dist-kpi-total-score');
             const kpiMemCnt = document.getElementById('dist-kpi-member-count');
             const kpiPaid = document.getElementById('dist-kpi-paid-progress');
@@ -8491,13 +8541,17 @@
             if (!isConfirmed && !canSeeUnconfirmed) {
                 if (kpiAmt) kpiAmt.innerText = '비공개';
                 if (kpiUnit) kpiUnit.innerText = '1점당 단가: 확정 후 공개';
+                if (kpiPaidAmt) kpiPaidAmt.innerText = '비공개';
+                if (kpiUnpaidAmt) kpiUnpaidAmt.innerText = '확정 후 공개';
                 if (kpiScore) kpiScore.innerText = '비공개';
                 if (kpiMemCnt) kpiMemCnt.innerText = '분배금 확정 전';
                 if (kpiPaid) kpiPaid.innerText = '-';
                 if (kpiMyAmt) kpiMyAmt.innerText = '내 분배금: 확정 후 공개';
             } else {
                 if (kpiAmt) kpiAmt.innerText = totalAmount > 0 ? formatWonText(totalAmount) : '미입력';
-                if (kpiUnit) kpiUnit.innerText = unitPrice > 0 ? `1점당 단가: ${formatWonText(unitPrice)}` : '1점당 단가: -';
+                if (kpiUnit) kpiUnit.innerText = unitPrice > 0 ? `1점당 단가: ${formatWonText(unitPrice)} (실지급합 ${formatWonText(totalPayoutAmount)})` : '1점당 단가: -';
+                if (kpiPaidAmt) kpiPaidAmt.innerText = isConfirmed ? formatWonText(paidAmount) : '-';
+                if (kpiUnpaidAmt) kpiUnpaidAmt.innerText = isConfirmed ? `미지급 잔여: ${formatWonText(unpaidAmount)}` : '확정 후 집계';
                 if (kpiScore) kpiScore.innerText = `${totalScore}점`;
                 if (kpiMemCnt) kpiMemCnt.innerText = `대상 인원: ${rowsWithAmount.length}명`;
                 if (kpiPaid) kpiPaid.innerText = isConfirmed ? `${paidCount} / ${rowsWithAmount.length}명` : '-';
@@ -8617,6 +8671,9 @@
 
             distributionsData[roundKey] = distObj;
             await set(ref(db, `settings/distributions/${roundKey}`), distObj);
+            if (distributionSheetUrl) {
+                await syncCurrentDistributionToGoogleSheet(true);
+            }
             alert(`${selectedRound}회차 분배금이 확정되었습니다.`);
             loadDistributionTab();
         };
@@ -8642,6 +8699,239 @@
             distObj.records[uid].paid = Boolean(isPaid);
             await set(ref(db, `settings/distributions/${roundKey}/records/${uid}/paid`), Boolean(isPaid));
             renderDistributionTableOnly();
+        };
+
+        function buildConfirmedRoundExportData(roundNum, savedDist) {
+            const info = getRoundInfo(roundNum);
+            const recObj = savedDist.records || {};
+            const rows = Object.values(recObj)
+                .filter(r => r && Number(r.roundTotal) > 0)
+                .map(r => {
+                    const mem = membersData[r.uid];
+                    return {
+                        uid: r.uid,
+                        name: mem ? mem.name : r.name,
+                        className: mem ? (mem.class || '기사') : (r.className || '기사'),
+                        w1Score: Number(r.w1Score) || 0,
+                        w2Score: Number(r.w2Score) || 0,
+                        roundTotal: Number(r.roundTotal) || 0,
+                        amount: Number(r.amount) || 0,
+                        paid: Boolean(r.paid)
+                    };
+                })
+                .sort((a, b) => b.roundTotal - a.roundTotal || a.name.localeCompare(b.name));
+
+            const totalAmount = Number(savedDist.totalAmount) || 0;
+            const totalPayoutAmount = rows.reduce((acc, r) => acc + r.amount, 0);
+            const paidRows = rows.filter(r => r.paid);
+            const paidAmount = paidRows.reduce((acc, r) => acc + r.amount, 0);
+            const unpaidAmount = Math.max(0, totalPayoutAmount - paidAmount);
+            const totalScore = Number(savedDist.totalScore) || rows.reduce((acc, r) => acc + r.roundTotal, 0);
+            const unitPrice = Number(savedDist.unitPrice) || 0;
+
+            const kp = getKSTParts();
+            const syncedAt = `${kp.year}-${String(kp.month).padStart(2,'0')}-${String(kp.day).padStart(2,'0')} ${String(kp.hour).padStart(2,'0')}:${String(kp.minute).padStart(2,'0')}:${String(kp.second).padStart(2,'0')}`;
+
+            return {
+                roundNum: Number(roundNum),
+                sheetName: `${roundNum}회차`,
+                periodLabel: info.label,
+                totalAmount,
+                totalPayoutAmount,
+                paidAmount,
+                unpaidAmount,
+                totalScore,
+                unitPrice,
+                paidCount: paidRows.length,
+                totalCount: rows.length,
+                confirmedAt: savedDist.confirmedAt || '',
+                confirmedBy: savedDist.confirmedBy || '운영진',
+                syncedAt,
+                rows
+            };
+        }
+
+        window.openDistributionSheetModal = function() {
+            if (!isOperator(currentUser)) return;
+            const modal = document.getElementById('dist-sheet-modal');
+            const urlInp = document.getElementById('dist-sheet-url-input');
+            if (urlInp) urlInp.value = distributionSheetUrl || '';
+            if (modal) modal.style.display = 'flex';
+        };
+
+        window.closeDistributionSheetModal = function() {
+            const modal = document.getElementById('dist-sheet-modal');
+            if (modal) modal.style.display = 'none';
+        };
+
+        window.saveDistributionSheetUrl = async function() {
+            if (!isOperator(currentUser)) return;
+            const urlInp = document.getElementById('dist-sheet-url-input');
+            const statusEl = document.getElementById('dist-sheet-sync-status');
+            const rawUrl = (urlInp?.value || '').trim();
+            if (rawUrl && !rawUrl.startsWith('https://script.google.com/')) {
+                alert("올바른 구글 Apps Script 웹 앱 URL(https://script.google.com/...)을 입력해 주세요.");
+                return;
+            }
+            distributionSheetUrl = rawUrl;
+            await set(ref(db, 'settings/distributionSheetUrl'), rawUrl);
+            if (statusEl) {
+                statusEl.style.color = '#68d391';
+                statusEl.innerText = rawUrl ? "✓ 연동 URL 저장됨" : "✓ 연동 해제됨";
+            }
+            closeDistributionSheetModal();
+            alert(rawUrl ? "스프레드시트 연동 URL이 저장되었습니다." : "스프레드시트 연동 URL이 해제되었습니다.");
+        };
+
+        window.syncCurrentDistributionToGoogleSheet = async function(isSilentAuto = false) {
+            if (!isOperator(currentUser)) return;
+            if (isSyncingDistSheet) return;
+
+            const urlInp = document.getElementById('dist-sheet-url-input');
+            const targetUrl = ((urlInp?.value || '').trim()) || distributionSheetUrl;
+            const statusEl = document.getElementById('dist-sheet-sync-status');
+            const syncBtn = document.getElementById('dist-sheet-sync-btn');
+
+            if (!targetUrl) {
+                if (!isSilentAuto) alert("먼저 구글 Apps Script 웹 앱 URL을 입력하고 [URL 저장]을 눌러주세요.");
+                return;
+            }
+            if (!targetUrl.startsWith('https://script.google.com/')) {
+                if (!isSilentAuto) alert("올바른 구글 Apps Script 웹 앱 URL(https://script.google.com/...)을 입력해 주세요.");
+                return;
+            }
+
+            const distSel = document.getElementById('dist-round-select');
+            const selectedRound = parseInt(distSel?.value || String(getCurrentRoundNumber()), 10);
+            const roundKey = `round_${selectedRound}`;
+            const savedDist = distributionsData[roundKey];
+
+            if (!savedDist || !savedDist.confirmed) {
+                if (!isSilentAuto) alert(`${selectedRound}회차는 아직 분배금이 확정되지 않았습니다. 먼저 [분배금 확정]을 진행해 주세요.`);
+                return;
+            }
+
+            isSyncingDistSheet = true;
+            if (syncBtn) {
+                syncBtn.disabled = true;
+                syncBtn.innerText = "⏳ 시트 동기화 중...";
+            }
+            try {
+                if (targetUrl !== distributionSheetUrl) {
+                    distributionSheetUrl = targetUrl;
+                    await set(ref(db, 'settings/distributionSheetUrl'), targetUrl);
+                }
+                const payload = buildConfirmedRoundExportData(selectedRound, savedDist);
+                await fetch(targetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                if (statusEl) {
+                    statusEl.style.color = '#68d391';
+                    statusEl.innerText = `✓ ${selectedRound}회차 구글 시트 동기화 완료 (${payload.syncedAt} · 지급완료 ${formatWonText(payload.paidAmount)} / 잔여 ${formatWonText(payload.unpaidAmount)})`;
+                }
+                if (!isSilentAuto) {
+                    alert(`${selectedRound}회차 분배 내역이 구글 시트 [${selectedRound}회차] 탭으로 전송되었습니다.
+• 지급 완료 금액: ${formatWonText(payload.paidAmount)}
+• 미지급 잔여 금액: ${formatWonText(payload.unpaidAmount)}`);
+                }
+            } catch (err) {
+                console.error("구글 시트 동기화 오류:", err);
+                if (statusEl) {
+                    statusEl.style.color = '#fc8181';
+                    statusEl.innerText = `✕ 시트 동기화 오류: ${err.message || '네트워크 확인 필요'}`;
+                }
+                if (!isSilentAuto) alert("구글 시트 동기화 중 오류가 발생했습니다. URL과 배포 권한(모든 사용자)을 확인해 주세요.");
+            } finally {
+                isSyncingDistSheet = false;
+                if (syncBtn) {
+                    syncBtn.disabled = false;
+                    syncBtn.innerText = "📤 구글 시트 동기화";
+                }
+            }
+        };
+
+        window.downloadAllConfirmedDistributionsExcel = function() {
+            if (typeof XLSX === 'undefined') {
+                alert("엑셀 라이브러리(SheetJS)를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.");
+                return;
+            }
+            const confirmedEntries = Object.entries(distributionsData || {})
+                .filter(([, d]) => d && d.confirmed)
+                .map(([key, d]) => {
+                    const num = Number(d.roundNum) || parseInt(String(key).replace('round_', ''), 10) || 1;
+                    return { roundNum: num, dist: d };
+                })
+                .sort((a, b) => a.roundNum - b.roundNum);
+
+            if (confirmedEntries.length === 0) {
+                alert("확정된 분배 내역이 없습니다.");
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            confirmedEntries.forEach(({ roundNum, dist }) => {
+                const data = buildConfirmedRoundExportData(roundNum, dist);
+                const aoa = [
+                    ['구분', '내용'],
+                    ['회차', `${data.roundNum}회차`],
+                    ['정산 기간', data.periodLabel],
+                    ['총 분배 금액', data.totalAmount],
+                    ['실 지급 예정 합계', data.totalPayoutAmount],
+                    ['지급 완료 금액', data.paidAmount],
+                    ['미지급 잔여 금액', data.unpaidAmount],
+                    ['총 합계 점수', data.totalScore],
+                    ['1점당 단가', data.unitPrice],
+                    ['지급 완료 인원', `${data.paidCount} / ${data.totalCount}명`],
+                    ['확정 일시', data.confirmedAt],
+                    ['확정 운영진', data.confirmedBy],
+                    ['추출 일시(KST)', data.syncedAt],
+                    [],
+                    ['순위', '캐릭터명', '클래스', '1주차 점수', '2주차 점수', '합계 점수', '분배금', '지급 여부']
+                ];
+
+                data.rows.forEach((r, idx) => {
+                    aoa.push([
+                        idx + 1,
+                        r.name,
+                        r.className,
+                        r.w1Score,
+                        r.w2Score,
+                        r.roundTotal,
+                        r.amount,
+                        r.paid ? '지급 완료' : '미지급'
+                    ]);
+                });
+
+                aoa.push([
+                    '합계',
+                    `${data.totalCount}명`,
+                    '',
+                    data.rows.reduce((s, r) => s + r.w1Score, 0),
+                    data.rows.reduce((s, r) => s + r.w2Score, 0),
+                    data.totalScore,
+                    data.totalPayoutAmount,
+                    `완료 ${data.paidCount}명 / 미지급 ${data.totalCount - data.paidCount}명`
+                ]);
+
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                ws['!cols'] = [
+                    { wch: 18 },
+                    { wch: 24 },
+                    { wch: 10 },
+                    { wch: 12 },
+                    { wch: 12 },
+                    { wch: 12 },
+                    { wch: 18 },
+                    { wch: 16 }
+                ];
+                XLSX.utils.book_append_sheet(wb, ws, data.sheetName.slice(0, 31));
+            });
+
+            const todayStr = getKSTDateString();
+            XLSX.writeFile(wb, `퓨리혈맹_분배내역_확정전체회차_${todayStr}.xlsx`);
         };
 
         /* =========================================================================
