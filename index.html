@@ -966,76 +966,7 @@
             font-size: 12px;
             padding: 8px 6px;
         }
-        @media (max-width: 800px) {
-            .ranking-king-banner {
-                padding: 7px 10px;
-                margin-bottom: 10px;
-            }
-            .ranking-king-name {
-                font-size: 13px;
-            }
-            .ranking-king-stat {
-                font-size: 10px;
-                padding: 3px 7px;
-            }
-            #ranking-detail-subtitle {
-                font-size: 10px;
-            }
-            #tab-ranking .panel-box:nth-of-type(1) {
-                padding: 10px 6px !important;
-                overflow-x: auto !important;
-            }
-            #tab-ranking .panel-box:nth-of-type(1) table {
-                min-width: 0 !important;
-                width: 100% !important;
-                font-size: 9px !important;
-                table-layout: fixed !important;
-            }
-            #tab-ranking .panel-box:nth-of-type(1) th,
-            #tab-ranking .panel-box:nth-of-type(1) td {
-                padding: 5px 1px !important;
-                font-size: 9px !important;
-                white-space: nowrap !important;
-                overflow: hidden !important;
-                text-overflow: clip !important;
-            }
-            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(1),
-            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(1) {
-                width: 26px !important;
-            }
-            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(2),
-            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(2) {
-                width: auto !important;
-                text-align: left !important;
-                padding-left: 3px !important;
-            }
-            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(3),
-            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(3),
-            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(4),
-            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(4),
-            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(5),
-            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(5),
-            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(6),
-            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(6) {
-                width: 28px !important;
-            }
-            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(8),
-            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(8),
-            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(9),
-            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(9),
-            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(10),
-            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(10),
-            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(11),
-            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(11) {
-                width: 31px !important;
-            }
-            #tab-ranking .panel-box:nth-of-type(1) .class-tag-inline {
-                font-size: 8.5px !important;
-            }
-            #tab-ranking .panel-box:nth-of-type(1) .rank-sub-line {
-                font-size: 8.5px !important;
-            }
-        }
+
 
 
         /* 룰렛 서브 탭 (룰렛 신청 / 상시 신청) */
@@ -1051,25 +982,40 @@
             box-shadow: 0 2px 10px rgba(128, 90, 213, 0.4);
         }
 
-        /* 운영진 아이템 당첨 이력 네모 카드 그리드 */
+        /* 운영진 아이템 당첨 이력 네모 카드 그리드 (컴팩트 사이즈 + 버튼 넘침 방지) */
         .win-card-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
-            gap: 10px;
+            grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+            gap: 8px;
         }
         .win-mini-card {
             background: #120d22;
             border: 1px solid #44337a;
-            border-radius: 10px;
-            padding: 12px;
+            border-radius: 8px;
+            padding: 8px 10px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 8px;
+            gap: 6px;
+            min-width: 0;
         }
         .win-mini-card.is-received {
             border-color: #48bb78;
             background: rgba(72, 187, 120, 0.08);
+        }
+        .win-card-footer {
+            border-top: 1px solid #2a1f4e;
+            padding-top: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .win-card-footer-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 4px;
+            width: 100%;
         }
 
         /* 모바일 가독성 및 간격·위치 최적화 */
@@ -1102,25 +1048,45 @@
             #ranking-detail-subtitle {
                 font-size: 10.5px !important;
             }
+            #tab-ranking .panel-box:nth-of-type(1) {
+                padding: 10px 6px !important;
+                overflow-x: auto !important;
+            }
             #tab-ranking .panel-box:nth-of-type(1) table {
+                min-width: 0 !important;
+                width: 100% !important;
                 table-layout: auto !important;
-                font-size: 10px !important;
+                font-size: 10.5px !important;
             }
             #tab-ranking .panel-box:nth-of-type(1) th,
             #tab-ranking .panel-box:nth-of-type(1) td {
-                padding: 5px 2px !important;
-                font-size: 10px !important;
+                padding: 6px 2px !important;
+                font-size: 10.5px !important;
                 white-space: nowrap !important;
                 word-break: keep-all !important;
+                text-align: center !important;
             }
             #tab-ranking .panel-box:nth-of-type(1) th:nth-child(2),
             #tab-ranking .panel-box:nth-of-type(1) td:nth-child(2) {
-                white-space: normal !important;
-                min-width: 64px !important;
+                text-align: left !important;
+                padding-left: 4px !important;
+                min-width: 62px !important;
+            }
+            #tab-ranking .panel-box:nth-of-type(1) .rank-unit {
+                display: none !important;
+            }
+            #tab-ranking .panel-box:nth-of-type(1) .class-tag-inline {
+                display: block !important;
+                font-size: 9px !important;
+                line-height: 1.2 !important;
+            }
+            #tab-ranking .panel-box:nth-of-type(1) .rank-sub-line {
+                font-size: 9px !important;
+                line-height: 1.2 !important;
             }
             .win-card-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 8px;
+                gap: 7px;
             }
         }
     </style>
@@ -2373,16 +2339,21 @@
                             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                                 <select id="admin-rl-hist-date-filter" class="admin-input" onchange="renderAdminRouletteManage()" style="padding: 5px 8px; font-size: 12px; min-height: 32px;"></select>
                                 <select id="admin-rl-hist-recv-filter" class="admin-input" onchange="renderAdminRouletteManage()" style="padding: 5px 8px; font-size: 12px; min-height: 32px;">
+                                    <option value="UNRECEIVED" selected>미수령만</option>
                                     <option value="ALL">수령: 전체</option>
-                                    <option value="UNRECEIVED">미수령만</option>
                                     <option value="RECEIVED">수령완료만</option>
                                 </select>
-                                <input type="text" id="admin-rl-hist-search" class="admin-input" placeholder="🔍 당첨자/아이템 검색..." oninput="renderAdminRouletteManage()" style="width: 155px; padding: 5px 8px; font-size: 12px; min-height: 32px;">
+                                <select id="admin-rl-hist-sort" class="admin-input" onchange="renderAdminRouletteManage()" style="padding: 5px 8px; font-size: 12px; min-height: 32px;">
+                                    <option value="price_desc" selected>정렬: 금액 높은순</option>
+                                    <option value="price_asc">정렬: 금액 낮은순</option>
+                                    <option value="latest">정렬: 최신순</option>
+                                </select>
+                                <input type="text" id="admin-rl-hist-search" class="admin-input" placeholder="🔍 당첨자/아이템 검색..." oninput="renderAdminRouletteManage()" style="width: 145px; padding: 5px 8px; font-size: 12px; min-height: 32px;">
                             </div>
                         </div>
-                        <div id="admin-rl-hist-amount-summary" style="display:flex; gap:16px; flex-wrap:wrap; background:#120d22; border:1px solid #44337a; border-radius:8px; padding:10px 14px; margin-bottom:12px; font-size:13px;">
-                            <span>총 금액: <b id="admin-rl-total-cash" style="color:#fbd38d;">0원</b></span>
-                            <span>받은 금액: <b id="admin-rl-received-cash" style="color:#68d391;">0원</b></span>
+                        <div id="admin-rl-hist-amount-summary" style="display:flex; gap:18px; flex-wrap:wrap; background:#120d22; border:1px solid #44337a; border-radius:8px; padding:9px 14px; margin-bottom:12px; font-size:12.5px;">
+                            <span>총 금액: <b id="admin-rl-total-cash" style="color:#fbd38d;">0원 / 0 아데나</b></span>
+                            <span>받은 금액: <b id="admin-rl-received-cash" style="color:#68d391;">0원 / 0 아데나</b></span>
                         </div>
                         <div id="admin-roulette-history-grid" class="win-card-grid">
                             <div style="grid-column: 1 / -1; text-align: center; color: #a0aec0; padding: 18px;">당첨 이력이 없습니다.</div>
@@ -8663,15 +8634,15 @@
                         <tr class="${isMe ? 'my-row' : ''}" data-name="${escapeAttr(row.name)}">
                             <td>${idx + 1}위</td>
                             <td><span ${profileClickAction}><b>${escapeHtml(row.name)}</b> <span class="class-tag-inline">[${escapeHtml(row.class)}]</span>${kingCrown}</span></td>
-                            <td>${row.mainCount}회</td>
-                            <td>${row.ifritCount}회</td>
-                            <td>${row.kaspaCount}회</td>
-                            <td>${row.specialCount}회</td>
+                            <td>${row.mainCount}<span class="rank-unit">회</span></td>
+                            <td>${row.ifritCount}<span class="rank-unit">회</span></td>
+                            <td>${row.kaspaCount}<span class="rank-unit">회</span></td>
+                            <td>${row.specialCount}<span class="rank-unit">회</span></td>
                             <td>${bonusDisplay}</td>
-                            <td style="color: #fbd38d; font-weight: bold;">${row.dailyTotal}점</td>
-                            <td style="color: #90cdf4; font-weight: bold;">${row.w1Score}점</td>
-                            <td style="color: #9ae6b4; font-weight: bold;">${row.w2Score}점</td>
-                            <td style="color: #68d391; font-weight: bold;">${row.roundTotal}점</td>
+                            <td style="color: #fbd38d; font-weight: bold;">${row.dailyTotal}<span class="rank-unit">점</span></td>
+                            <td style="color: #90cdf4; font-weight: bold;">${row.w1Score}<span class="rank-unit">점</span></td>
+                            <td style="color: #9ae6b4; font-weight: bold;">${row.w2Score}<span class="rank-unit">점</span></td>
+                            <td style="color: #68d391; font-weight: bold;">${row.roundTotal}<span class="rank-unit">점</span></td>
                         </tr>
                     `;
                 });
@@ -9504,6 +9475,10 @@
                 return { state: 'closed', totalQty, winners, remainQty };
             }
 
+            if (item.isAlwaysOn) {
+                return { state: 'open', startTs: 0, endTs: 0, drawTs: 0, totalQty, winners, remainQty };
+            }
+
             const startTs = Number(item.startTimestamp) || (item.startDt ? parseKSTDateTimeLocalToEpoch(item.startDt) : 0);
             const endTs = Number(item.endTimestamp) || (item.endDt ? parseKSTDateTimeLocalToEpoch(item.endDt) : 0);
             const drawTs = Number(item.drawTimestamp) || (item.drawDt ? parseKSTDateTimeLocalToEpoch(item.drawDt) : 0);
@@ -10242,6 +10217,52 @@
             return Number(item.cashPrice) > 0 ? Number(item.cashPrice) : (itemScore * 20000);
         }
 
+        function getRouletteItemFixedPrices(item) {
+            if (!item) return { cashPrice: 0, adenaPrice: 0, adenaRate: 0 };
+            const itemScore = Math.max(0, Number(item.score) || 0);
+            const effRate = Number(item.adenaRate) > 0 ? Number(item.adenaRate) : (Number(rouletteSettingsData.adenaRate) || 0);
+            let cashPrice = 0;
+            let adenaPrice = 0;
+            if (item.priceType === 'adena') {
+                adenaPrice = Number(item.adenaPrice) || 0;
+                cashPrice = Number(item.cashPrice) > 0
+                    ? Number(item.cashPrice)
+                    : (effRate > 0 ? Math.round((adenaPrice / 10000) * effRate) : (itemScore * 20000));
+            } else {
+                cashPrice = Number(item.cashPrice) > 0 ? Number(item.cashPrice) : (itemScore * 20000);
+                adenaPrice = Number(item.adenaPrice) > 0
+                    ? Number(item.adenaPrice)
+                    : (effRate > 0 && cashPrice > 0 ? Math.round((cashPrice / effRate) * 10000) : 0);
+            }
+            return { cashPrice, adenaPrice, adenaRate: effRate };
+        }
+
+        function getFixedWinRecordPrices(w) {
+            const hasSavedCash = w && w.cashPrice !== undefined && w.cashPrice !== null;
+            const hasSavedAdena = w && w.adenaPrice !== undefined && w.adenaPrice !== null;
+            if (hasSavedCash && hasSavedAdena) {
+                return {
+                    cashPrice: Number(w.cashPrice) || 0,
+                    adenaPrice: Number(w.adenaPrice) || 0
+                };
+            }
+            const itemRef = (w && w.itemId) ? rouletteItemsData[w.itemId] : null;
+            if (itemRef) {
+                const p = getRouletteItemFixedPrices(itemRef);
+                return {
+                    cashPrice: hasSavedCash ? (Number(w.cashPrice) || 0) : p.cashPrice,
+                    adenaPrice: hasSavedAdena ? (Number(w.adenaPrice) || 0) : p.adenaPrice
+                };
+            }
+            const deduct = Number(w?.scoreDeducted) || 0;
+            const fallbackCash = hasSavedCash ? (Number(w.cashPrice) || 0) : (deduct * 20000);
+            const rate = Number(w?.adenaRate) > 0 ? Number(w.adenaRate) : (Number(rouletteSettingsData.adenaRate) || 0);
+            const fallbackAdena = hasSavedAdena
+                ? (Number(w.adenaPrice) || 0)
+                : (rate > 0 && fallbackCash > 0 ? Math.round((fallbackCash / rate) * 10000) : 0);
+            return { cashPrice: fallbackCash, adenaPrice: fallbackAdena };
+        }
+
         function isRouletteApplicantValid(app) {
             if (!app || !app.uid) return false;
             const hasMembersLoaded = membersData && Object.keys(membersData).length > 0;
@@ -10558,16 +10579,27 @@
                     .filter(Boolean)
                     .sort((a, b) => (b.wonAtTs || 0) - (a.wonAtTs || 0));
 
-                // 기존 과거 당첨 이력 중 received 필드가 없는 항목은 최초 1회 수령완료(true)로 자동 초기화
+                // 기존 과거 당첨 이력 중 received / adenaPrice / cashPrice가 비어있는 건만 최초 1회 고정 저장 (이후 실시간 재계산 방지)
                 if (isOperator(currentUser) && !window._migratedLegacyWinReceived) {
                     window._migratedLegacyWinReceived = true;
-                    const legacyUnmarked = allWins.filter(w => w.received === undefined);
-                    if (legacyUnmarked.length > 0) {
-                        const patch = {};
-                        legacyUnmarked.forEach(w => {
+                    const patch = {};
+                    let hasPatch = false;
+                    allWins.forEach(w => {
+                        if (w.received === undefined) {
                             w.received = true;
                             patch[`settings/rouletteWinHistory/${w.id}/received`] = true;
-                        });
+                            hasPatch = true;
+                        }
+                        if (w.cashPrice === undefined || w.adenaPrice === undefined) {
+                            const fixed = getFixedWinRecordPrices(w);
+                            w.cashPrice = fixed.cashPrice;
+                            w.adenaPrice = fixed.adenaPrice;
+                            patch[`settings/rouletteWinHistory/${w.id}/cashPrice`] = fixed.cashPrice;
+                            patch[`settings/rouletteWinHistory/${w.id}/adenaPrice`] = fixed.adenaPrice;
+                            hasPatch = true;
+                        }
+                    });
+                    if (hasPatch) {
                         update(ref(db), patch);
                     }
                 }
@@ -10592,13 +10624,38 @@
                 }
 
                 const filterDate = histDateSel ? histDateSel.value : latestDateDefault;
-                const recvFilter = document.getElementById('admin-rl-hist-recv-filter')?.value || 'ALL';
+                const recvFilter = document.getElementById('admin-rl-hist-recv-filter')?.value || 'UNRECEIVED';
+                const sortMode = document.getElementById('admin-rl-hist-sort')?.value || 'price_desc';
                 const searchQ = (document.getElementById('admin-rl-hist-search')?.value || '').trim().toLowerCase();
 
-                let wins = (filterDate && filterDate !== 'ALL')
+                const dateScopedWins = (filterDate && filterDate !== 'ALL')
                     ? allWins.filter(w => String(w.wonAt || '').startsWith(filterDate))
                     : allWins;
 
+                // 상단 총 금액 / 받은 금액 합계는 해당 날짜 전체 당첨 건 기준으로 현금 + 아데나 동시 합산 (안 받은 금액 미표시)
+                let totalCashSum = 0;
+                let totalAdenaSum = 0;
+                let receivedCashSum = 0;
+                let receivedAdenaSum = 0;
+                dateScopedWins.forEach(w => {
+                    const fixed = getFixedWinRecordPrices(w);
+                    totalCashSum += fixed.cashPrice;
+                    totalAdenaSum += fixed.adenaPrice;
+                    if (w.received === true) {
+                        receivedCashSum += fixed.cashPrice;
+                        receivedAdenaSum += fixed.adenaPrice;
+                    }
+                });
+                const totalCashEl = document.getElementById('admin-rl-total-cash');
+                const recvCashEl = document.getElementById('admin-rl-received-cash');
+                if (totalCashEl) {
+                    totalCashEl.innerText = `${totalCashSum.toLocaleString('ko-KR')}원 / ${totalAdenaSum.toLocaleString('ko-KR')} 아데나`;
+                }
+                if (recvCashEl) {
+                    recvCashEl.innerText = `${receivedCashSum.toLocaleString('ko-KR')}원 / ${receivedAdenaSum.toLocaleString('ko-KR')} 아데나`;
+                }
+
+                let wins = [...dateScopedWins];
                 if (recvFilter === 'RECEIVED') {
                     wins = wins.filter(w => w.received === true);
                 } else if (recvFilter === 'UNRECEIVED') {
@@ -10613,23 +10670,23 @@
                     });
                 }
 
-                // 총 금액 / 받은 금액 합계 산출 (안 받은 금액은 표시하지 않음)
-                let totalCashSum = 0;
-                let receivedCashSum = 0;
-                wins.forEach(w => {
-                    const itemRef = w.itemId ? rouletteItemsData[w.itemId] : null;
-                    const cashAmt = Number(w.cashPrice) > 0
-                        ? Number(w.cashPrice)
-                        : (itemRef ? getRouletteItemCashEquiv(itemRef) : ((Number(w.scoreDeducted) || 0) * 20000));
-                    totalCashSum += cashAmt;
-                    if (w.received === true) {
-                        receivedCashSum += cashAmt;
+                // 정렬 적용 (기본: 금액 높은순)
+                wins.sort((a, b) => {
+                    const pA = getFixedWinRecordPrices(a);
+                    const pB = getFixedWinRecordPrices(b);
+                    const valA = pA.cashPrice || pA.adenaPrice || (Number(a.scoreDeducted) || 0);
+                    const valB = pB.cashPrice || pB.adenaPrice || (Number(b.scoreDeducted) || 0);
+                    if (sortMode === 'price_asc') {
+                        if (valA !== valB) return valA - valB;
+                        return (b.wonAtTs || 0) - (a.wonAtTs || 0);
                     }
+                    if (sortMode === 'latest') {
+                        return (b.wonAtTs || 0) - (a.wonAtTs || 0);
+                    }
+                    // price_desc (기본)
+                    if (valB !== valA) return valB - valA;
+                    return (b.wonAtTs || 0) - (a.wonAtTs || 0);
                 });
-                const totalCashEl = document.getElementById('admin-rl-total-cash');
-                const recvCashEl = document.getElementById('admin-rl-received-cash');
-                if (totalCashEl) totalCashEl.innerText = `${totalCashSum.toLocaleString('ko-KR')}원`;
-                if (recvCashEl) recvCashEl.innerText = `${receivedCashSum.toLocaleString('ko-KR')}원`;
 
                 if (wins.length === 0) {
                     histGrid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: #a0aec0; padding: 18px;">조건에 해당하는 당첨 이력이 없습니다.</div>`;
@@ -10638,35 +10695,34 @@
                         const safeWinId = escapeAttr(w.id);
                         const latestName = membersData[w.uid]?.name || w.userName;
                         const isRecv = w.received === true;
-                        const itemRef = w.itemId ? rouletteItemsData[w.itemId] : null;
-                        const cashAmt = Number(w.cashPrice) > 0
-                            ? Number(w.cashPrice)
-                            : (itemRef ? getRouletteItemCashEquiv(itemRef) : ((Number(w.scoreDeducted) || 0) * 20000));
-
-                        const toggleBtn = w.unrestricted
-                            ? `<button type="button" class="btn-sm secondary" style="padding:2px 7px; font-size:10.5px; min-height:24px;" onclick="toggleRouletteWinRestriction('${safeWinId}', false)">제한복원</button>`
-                            : `<button type="button" class="btn-sm secondary" style="padding:2px 7px; font-size:10.5px; min-height:24px;" onclick="toggleRouletteWinRestriction('${safeWinId}', true)">재신청허용</button>`;
+                        const fixed = getFixedWinRecordPrices(w);
+                        const scoreDed = Number(w.scoreDeducted) || 0;
+                        const scoreTxt = scoreDed === 0 ? '무료' : `-${scoreDed}점`;
 
                         return `
                             <div class="win-mini-card ${isRecv ? 'is-received' : ''}">
                                 <div>
-                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-                                        <b style="font-size:14px; color:#ffffff;">${escapeHtml(latestName)}</b>
-                                        <span class="cat-chip" style="font-size:10px; padding:2px 6px;">${escapeHtml(w.category || '기타')}</span>
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:3px;">
+                                        <b style="font-size:13px; color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(latestName)}</b>
+                                        <span class="cat-chip" style="font-size:9.5px; padding:1px 5px; flex-shrink:0;">${escapeHtml(w.category || '기타')}</span>
                                     </div>
-                                    <div style="font-size:13px; font-weight:bold; color:#e9d8fd; margin-bottom:4px;">${escapeHtml(w.itemName)}</div>
-                                    <div style="font-size:12px; color:#fbd38d; font-weight:bold;">금액: ${cashAmt.toLocaleString('ko-KR')}원 <span style="color:#fc8181; font-weight:normal;">(-${Number(w.scoreDeducted) || 0}점)</span></div>
-                                    <div style="font-size:10.5px; color:#a0aec0; margin-top:2px;">${escapeHtml(w.wonAt || '-')}</div>
+                                    <div style="font-size:12px; font-weight:bold; color:#e9d8fd; margin-bottom:3px; line-height:1.3;">${escapeHtml(w.itemName)} <span style="font-size:10.5px; color:#fc8181; font-weight:normal;">(${scoreTxt})</span></div>
+                                    <div style="font-size:11px; color:#fbd38d; font-weight:bold; line-height:1.35;">현금 ${fixed.cashPrice.toLocaleString('ko-KR')}원</div>
+                                    <div style="font-size:10.5px; color:#90cdf4; line-height:1.35;">${fixed.adenaPrice.toLocaleString('ko-KR')} 아데나</div>
+                                    <div style="font-size:10px; color:#718096; margin-top:2px;">${escapeHtml(w.wonAt || '-')}</div>
                                 </div>
-                                <div style="border-top:1px solid #2a1f4e; padding-top:8px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-                                    <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-size:12px; font-weight:bold; color:${isRecv ? '#68d391' : '#fbd38d'};">
-                                        <input type="checkbox" ${isRecv ? 'checked' : ''} onchange="toggleRouletteWinReceived('${safeWinId}', this.checked)">
-                                        <span>${isRecv ? '수령 완료' : '미수령'}</span>
-                                    </label>
-                                    <div style="display:flex; gap:4px;">
-                                        ${toggleBtn}
-                                        <button type="button" class="btn-sm danger" style="padding:2px 7px; font-size:10.5px; min-height:24px;" onclick="cancelRouletteWinRecord('${safeWinId}')">취소</button>
+                                <div class="win-card-footer">
+                                    <div class="win-card-footer-row">
+                                        <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-size:11px; font-weight:bold; color:${isRecv ? '#68d391' : '#fbd38d'}; white-space:nowrap;">
+                                            <input type="checkbox" ${isRecv ? 'checked' : ''} onchange="toggleRouletteWinReceived('${safeWinId}', this.checked)">
+                                            <span>${isRecv ? '수령완료' : '미수령'}</span>
+                                        </label>
+                                        <button type="button" class="btn-sm danger" style="padding:2px 7px; font-size:10.5px; min-height:22px; height:22px; line-height:1; white-space:nowrap; flex-shrink:0;" onclick="cancelRouletteWinRecord('${safeWinId}')">취소</button>
                                     </div>
+                                    <select class="admin-input" style="width:100%; padding:1px 5px; font-size:10.5px; min-height:24px; height:24px; background:#18122d; color:${w.unrestricted ? '#68d391' : '#cbd5e0'};" onchange="toggleRouletteWinRestriction('${safeWinId}', this.value === 'allow')">
+                                        <option value="block" ${!w.unrestricted ? 'selected' : ''}>신청불가</option>
+                                        <option value="allow" ${w.unrestricted ? 'selected' : ''}>재신청가능</option>
+                                    </select>
                                 </div>
                             </div>
                         `;
@@ -10713,7 +10769,9 @@
                     userName: wName,
                     userClass: wClass,
                     scoreDeducted: deductScore,
-                    cashPrice: getRouletteItemCashEquiv(item),
+                    cashPrice: getRouletteItemFixedPrices(item).cashPrice,
+                    adenaPrice: getRouletteItemFixedPrices(item).adenaPrice,
+                    adenaRate: getRouletteItemFixedPrices(item).adenaRate,
                     received: false,
                     wonAt: wonAtStr,
                     wonAtTs: kp.epochMs + i,
@@ -10795,7 +10853,9 @@
                         userName: wName,
                         userClass: wClass,
                         scoreDeducted: deductScore,
-                        cashPrice: getRouletteItemCashEquiv(item),
+                        cashPrice: getRouletteItemFixedPrices(item).cashPrice,
+                    adenaPrice: getRouletteItemFixedPrices(item).adenaPrice,
+                    adenaRate: getRouletteItemFixedPrices(item).adenaRate,
                         received: false,
                         wonAt: wonAtStr,
                         wonAtTs: kp.epochMs + i,
@@ -10935,7 +10995,9 @@
                 userName: winnerName,
                 userClass: winnerClass,
                 scoreDeducted: deductScore,
-                cashPrice: getRouletteItemCashEquiv(item),
+                cashPrice: getRouletteItemFixedPrices(item).cashPrice,
+                    adenaPrice: getRouletteItemFixedPrices(item).adenaPrice,
+                    adenaRate: getRouletteItemFixedPrices(item).adenaRate,
                 received: false,
                 wonAt: wonAtStr,
                 wonAtTs: kp.epochMs,
@@ -11013,7 +11075,9 @@
                     userName: wName,
                     userClass: wClass,
                     scoreDeducted: deductScore,
-                    cashPrice: getRouletteItemCashEquiv(item),
+                    cashPrice: getRouletteItemFixedPrices(item).cashPrice,
+                    adenaPrice: getRouletteItemFixedPrices(item).adenaPrice,
+                    adenaRate: getRouletteItemFixedPrices(item).adenaRate,
                     received: false,
                     wonAt: wonAtStr,
                     wonAtTs: kp.epochMs + idx,
@@ -13017,6 +13081,12 @@
             if (!confirm(`[${item.name}] 항목을 [상시 신청] 탭(선착순 즉시 획득)으로 전환하시겠습니까?`)) return;
             item.isAlwaysOn = true;
             item.status = 'open';
+            item.startDt = '';
+            item.endDt = '';
+            item.drawDt = '';
+            item.startTimestamp = 0;
+            item.endTimestamp = 0;
+            item.drawTimestamp = 0;
             await set(ref(db, `settings/rouletteItems/${itemId}`), item);
             renderAdminRouletteManage();
             renderMemberRouletteList();
@@ -13064,7 +13134,7 @@
                 const kp = getKSTParts();
                 const wonAtStr = `${kp.year}-${String(kp.month).padStart(2,'0')}-${String(kp.day).padStart(2,'0')} ${String(kp.hour).padStart(2,'0')}:${String(kp.minute).padStart(2,'0')}`;
                 const winId = 'win_' + kp.epochMs + '_' + Math.random().toString(36).slice(2, 6);
-                const cashVal = getRouletteItemCashEquiv(latestItem);
+                const fixedPrices = getRouletteItemFixedPrices(latestItem);
 
                 const winObj = {
                     id: winId,
@@ -13076,7 +13146,9 @@
                     userName: currentUser.name,
                     userClass: myClass,
                     scoreDeducted: needed,
-                    cashPrice: cashVal,
+                    cashPrice: fixedPrices.cashPrice,
+                    adenaPrice: fixedPrices.adenaPrice,
+                    adenaRate: fixedPrices.adenaRate,
                     received: false,
                     wonAt: wonAtStr,
                     wonAtTs: kp.epochMs,
