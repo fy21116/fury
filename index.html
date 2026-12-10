@@ -1037,6 +1037,92 @@
             }
         }
 
+
+        /* 룰렛 서브 탭 (룰렛 신청 / 상시 신청) */
+        .rl-mode-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+        .rl-mode-tab-btn {
+            padding: 9px 16px; border-radius: 8px; border: 1px solid #44337a;
+            background: #120d22; color: #cbd5e0; font-size: 13.5px; font-weight: bold; cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .rl-mode-tab-btn:hover { border-color: #9f7aea; color: #ffffff; }
+        .rl-mode-tab-btn.active {
+            background: linear-gradient(135deg, #6b46c1, #805ad5); border-color: #d6bcfa; color: #ffffff;
+            box-shadow: 0 2px 10px rgba(128, 90, 213, 0.4);
+        }
+
+        /* 운영진 아이템 당첨 이력 네모 카드 그리드 */
+        .win-card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+            gap: 10px;
+        }
+        .win-mini-card {
+            background: #120d22;
+            border: 1px solid #44337a;
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .win-mini-card.is-received {
+            border-color: #48bb78;
+            background: rgba(72, 187, 120, 0.08);
+        }
+
+        /* 모바일 가독성 및 간격·위치 최적화 */
+        @media (max-width: 800px) {
+            #tab-ranking .section-title > div {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px !important;
+                width: 100%;
+            }
+            #tab-ranking .section-title > div > input,
+            #tab-ranking .section-title > div > select {
+                width: 100% !important;
+                font-size: 11.5px !important;
+                padding: 5px 7px !important;
+                min-height: 34px !important;
+            }
+            .ranking-king-banner {
+                padding: 8px 10px !important;
+                margin-bottom: 10px !important;
+                gap: 6px !important;
+            }
+            .ranking-king-name {
+                font-size: 13px !important;
+            }
+            .ranking-king-stat {
+                font-size: 10.5px !important;
+                padding: 4px 8px !important;
+            }
+            #ranking-detail-subtitle {
+                font-size: 10.5px !important;
+            }
+            #tab-ranking .panel-box:nth-of-type(1) table {
+                table-layout: auto !important;
+                font-size: 10px !important;
+            }
+            #tab-ranking .panel-box:nth-of-type(1) th,
+            #tab-ranking .panel-box:nth-of-type(1) td {
+                padding: 5px 2px !important;
+                font-size: 10px !important;
+                white-space: nowrap !important;
+                word-break: keep-all !important;
+            }
+            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(2),
+            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(2) {
+                white-space: normal !important;
+                min-width: 64px !important;
+            }
+            .win-card-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1766,6 +1852,11 @@
                     </div>
                 </div>
 
+                <div class="rl-mode-tabs">
+                    <button type="button" class="rl-mode-tab-btn active" id="rl-subtab-regular" onclick="switchRouletteSubTab('regular')">🎲 룰렛 신청</button>
+                    <button type="button" class="rl-mode-tab-btn" id="rl-subtab-always" onclick="switchRouletteSubTab('always')">📦 상시 신청</button>
+                </div>
+
                 <div class="panel-<div class="sub-box">
                     <div id="rl-cat-btn-group" class="rl-cat-btn-group"></div>
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
@@ -1858,7 +1949,10 @@
             <div id="tab-admin" class="tab-content">
                 <div class="section-title">
                     <span>운영진 관리</span>
-                    <button class="btn-sm secondary" onclick="forceRefreshAdminData()">🔄 데이터 새로고침</button>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <button class="btn-sm" style="background:#d69e2e; color:#0d0918;" onclick="sendGlobalForceReloadSignal()">🔄 전체 혈원 강제 새로고침 신호 보내기</button>
+                        <button class="btn-sm secondary" onclick="forceRefreshAdminData()">🔄 데이터 새로고침</button>
+                    </div>
                 </div>
 
                 <div class="admin-sub-tabs">
@@ -2027,6 +2121,22 @@
                             <button class="btn-sm" onclick="addNewBossScoreSetting()">기준 신규 추가</button>
                         </div>
                         <div id="boss-score-list" style="font-size: 13px; color: #cbd5e0; margin-top: 10px;">로딩 중...</div>
+                    </div>
+
+                    <div class="panel-<div class="sub-box">
+                        <div style="font-weight: bold; color: #68d391; margin-bottom: 6px;">🛠️ 종료된 보스타임 점수 일괄 변경</div>
+                        <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 10px;">
+- 이미 끝난 보스타임의 참여자 전원의 획득 점수를 한 번에 일괄 변경합니다.
+                        </p>
+                        <div class="admin-form" style="margin-bottom: 0;">
+                            <input type="date" id="bulk-slot-score-date" class="admin-input" onchange="populateBulkSlotScoreOptions()" style="padding: 6px 8px; font-size: 13px;">
+                            <select id="bulk-slot-score-select" class="admin-input" style="flex: 1; min-width: 220px;">
+                                <option value="">-- 날짜 선택 후 보스 시간대 선택 --</option>
+                            </select>
+                            <input type="number" id="bulk-slot-new-score" class="admin-input" placeholder="변경 점수" min="0" max="100" style="width: 95px;">
+                            <span style="font-size: 13px; color: #b794f4; font-weight: bold;">점</span>
+                            <button type="button" class="btn-sm success" onclick="applyBulkScoreToFinishedSlot()">일괄 점수 변경</button>
+                        </div>
                     </div>
 
                     <div class="panel-<div class="sub-box">
@@ -2246,6 +2356,7 @@
                         <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                             <span>📋 등록된 룰렛템 목록 및 신청자 추첨 · 당첨 확정</span>
                             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                                <button type="button" class="btn-sm secondary" style="padding: 5px 11px; font-size: 12px;" onclick="refreshAndCleanDuplicateRouletteApps()">🔄 신청자/당첨 제외 새로고침</button>
                                 <button type="button" class="btn-sm" style="padding: 5px 11px; font-size: 12px; background:#2b6cb0;" onclick="drawAllDueRouletteItems()">⚡ 추첨일시 도래 전체 추첨 확정</button>
                                 <button type="button" class="btn-sm secondary" style="padding: 5px 11px; font-size: 12px;" onclick="copyRouletteWinResultText()">📋 당첨 결과 복사</button>
                                 <button type="button" class="btn-sm danger" style="padding: 5px 11px; font-size: 12px;" onclick="cleanupClosedRouletteItems()">🧹 마감 완료 목록 일괄 정리</button>
@@ -2257,33 +2368,25 @@
                     </div>
 
                     <div class="panel-<div class="sub-box">
-                        <div style="font-weight: bold; color: #fbd38d; margin-bottom: 6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                            <span>🏆 룰렛템 당첨 이력 및 중복 신청 제한 관리 (운영진 전체 열람)</span>
+                        <div style="font-weight: bold; color: #fbd38d; margin-bottom: 10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <span>🏆 아이템 당첨 이력</span>
                             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                                <select id="admin-rl-hist-date-filter" class="admin-input" onchange="renderAdminRouletteManage()" style="padding: 5px 8px; font-size: 12px; min-height: 32px;">
-                                    <option value="ALL">전체 날짜 보기</option>
+                                <select id="admin-rl-hist-date-filter" class="admin-input" onchange="renderAdminRouletteManage()" style="padding: 5px 8px; font-size: 12px; min-height: 32px;"></select>
+                                <select id="admin-rl-hist-recv-filter" class="admin-input" onchange="renderAdminRouletteManage()" style="padding: 5px 8px; font-size: 12px; min-height: 32px;">
+                                    <option value="ALL">수령: 전체</option>
+                                    <option value="UNRECEIVED">미수령만</option>
+                                    <option value="RECEIVED">수령완료만</option>
                                 </select>
+                                <input type="text" id="admin-rl-hist-search" class="admin-input" placeholder="🔍 당첨자/아이템 검색..." oninput="renderAdminRouletteManage()" style="width: 155px; padding: 5px 8px; font-size: 12px; min-height: 32px;">
                             </div>
                         </div>
-                        <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 12px;">
-- 일반 혈원에게는 가장 최근 추첨일 당첨 결과만 공개되며, 운영진은 과거 모든 날짜의 당첨 이력을 조회하고 재신청 제한 해제 또는 당첨 취소를 관리할 수 있습니다.
-                        </p>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>당첨 일시</th>
-                                    <th>분류</th>
-                                    <th>아이템명</th>
-                                    <th>당첨자</th>
-                                    <th style="color: #fc8181;">차감 점수</th>
-                                    <th>재신청 상태</th>
-                                    <th>관리</th>
-                                </tr>
-                            </thead>
-                            <tbody id="admin-roulette-history-tbody">
-                                <tr><td colspan="7" style="text-align: center; color: #a0aec0; padding: 18px;">당첨 이력이 없습니다.</td></tr>
-                            </tbody>
-                        </table>
+                        <div id="admin-rl-hist-amount-summary" style="display:flex; gap:16px; flex-wrap:wrap; background:#120d22; border:1px solid #44337a; border-radius:8px; padding:10px 14px; margin-bottom:12px; font-size:13px;">
+                            <span>총 금액: <b id="admin-rl-total-cash" style="color:#fbd38d;">0원</b></span>
+                            <span>받은 금액: <b id="admin-rl-received-cash" style="color:#68d391;">0원</b></span>
+                        </div>
+                        <div id="admin-roulette-history-grid" class="win-card-grid">
+                            <div style="grid-column: 1 / -1; text-align: center; color: #a0aec0; padding: 18px;">당첨 이력이 없습니다.</div>
+                        </div>
                     </div>
                 </div>
 
@@ -4002,6 +4105,11 @@
             if (bonusLogViewDate) bonusLogViewDate.value = todayStr;
             const retroAttDate = document.getElementById('retro-att-date');
             if (retroAttDate) retroAttDate.value = todayStr;
+            const bulkSlotScoreDate = document.getElementById('bulk-slot-score-date');
+            if (bulkSlotScoreDate) {
+                bulkSlotScoreDate.value = todayStr;
+                populateBulkSlotScoreOptions();
+            }
 
             populateLootBotamDropdown();
 
@@ -9838,9 +9946,17 @@
             const scoreMap = await computeAllMembersTotalAndRemaining();
             const myScoreObj = scoreMap[currentUser.id] || { lifetimeTotal: 0, rouletteDeducted: 0, remainingScore: 0 };
 
-            const allItems = Object.values(rouletteItemsData || {}).filter(Boolean);
+            const subTabMode = window._rouletteSubTabMode || 'regular';
+            const allItems = Object.values(rouletteItemsData || {}).filter(it => {
+                if (!it) return false;
+                const appsCnt = getValidRouletteAppsForItem(it.id).length;
+                const st = evaluateRouletteItemState(it, appsCnt, nowEpoch).state;
+                if (st === 'closed') return false;
+                if (subTabMode === 'always') return Boolean(it.isAlwaysOn);
+                return !it.isAlwaysOn;
+            });
             const activeCountableItemsMap = {};
-            allItems.forEach(it => {
+            Object.values(rouletteItemsData || {}).filter(it => it && !it.isAlwaysOn).forEach(it => {
                 const itemApps = getValidRouletteAppsForItem(it.id);
                 const stInfo = evaluateRouletteItemState(it, itemApps.length, nowEpoch);
                 // 당첨 완료되거나 신청자 0명 유찰 상태가 아닌 항목은 내 2개 신청 한도에 포함
@@ -10020,6 +10136,11 @@
                             btnHtml = `<button class="participate-btn" style="width:100%;" disabled>최대 2개 신청 완료</button>`;
                         } else if (wouldExceedScore) {
                             btnHtml = `<button class="participate-btn" style="width:100%;" disabled>잔여 점수 부족 (필요 ${itemScore}점 / 잔여 ${myScoreObj.remainingScore}점)</button>`;
+                        } else if (item.isAlwaysOn) {
+                            const remNeeded = (!isFreeItem && itemScore > myScoreObj.remainingScore);
+                            btnHtml = remNeeded
+                                ? `<button class="participate-btn" style="width:100%;" disabled>잔여 점수 부족 (필요 ${itemScore}점 / 잔여 ${myScoreObj.remainingScore}점)</button>`
+                                : `<button class="participate-btn" style="width:100%; background:#2f855a;" onclick="claimAlwaysOnRouletteItem('${escapeAttr(item.id)}')">⚡ 선착순 즉시 획득 (${isFreeItem ? '무료' : `-${itemScore}점`})</button>`;
                         } else {
                             btnHtml = `<button class="participate-btn" style="width:100%;" onclick="applyRouletteItem('${escapeAttr(item.id)}')">🎁 신청하기 (${isFreeItem ? '무료' : `-${itemScore}점`})</button>`;
                         }
@@ -10048,10 +10169,14 @@
                                     }
                                 </div>
                                 <div style="font-size: 12px; margin-bottom: 6px;">${compRatioBadge}</div>
+                                ${item.isAlwaysOn ? `
+                                <div style="font-size: 11.5px; color: #68d391; background: rgba(13,9,24,0.7); padding: 6px 8px; border-radius: 6px; border: 1px solid #2a1f4e; margin-bottom: 6px;">
+                                    • 상시 신청 (선착순 즉시 획득 · 잔여 ${stInfo.remainQty}개)
+                                </div>` : `
                                 <div style="font-size: 11.5px; color: #cbd5e0; background: rgba(13,9,24,0.7); padding: 6px 8px; border-radius: 6px; border: 1px solid #2a1f4e; margin-bottom: 6px; line-height: 1.5;">
                                     <div>• 신청 기간: <b>${escapeHtml(startLabel)} ~ ${escapeHtml(endLabel)}</b></div>
                                     <div>• 추첨 일시: <b style="color:#68d391;">${escapeHtml(drawLabel)}</b></div>
-                                </div>
+                                </div>`}
                                 <div style="font-size: 11.5px; color: ${item.restrictDuplicate === false ? '#68d391' : '#a0aec0'}; margin-bottom: 6px;">
                                     ${item.restrictDuplicate === false ? '• 잡템 예외: 중복 당첨 시에도 재신청 가능' : '• 당첨 후 동일 아이템 재신청 불가'}
                                 </div>
@@ -10294,13 +10419,18 @@
         window.renderAdminRouletteManage = function() {
             refreshRoulettePresetDatalist();
             const listEl = document.getElementById('admin-roulette-items-list');
-            const histTbody = document.getElementById('admin-roulette-history-tbody');
+            const histGrid = document.getElementById('admin-roulette-history-grid');
             const histDateSel = document.getElementById('admin-rl-hist-date-filter');
             if (!listEl) return;
 
             const nowEpoch = getSyncedEpochMs();
             const items = Object.values(rouletteItemsData || {})
-                .filter(Boolean)
+                .filter(it => {
+                    if (!it) return false;
+                    const appsCnt = getValidRouletteAppsForItem(it.id).length;
+                    const st = evaluateRouletteItemState(it, appsCnt, nowEpoch).state;
+                    return st !== 'closed';
+                })
                 .sort((a, b) => {
                     const appsA = getValidRouletteAppsForItem(a.id).length;
                     const appsB = getValidRouletteAppsForItem(b.id).length;
@@ -10309,9 +10439,6 @@
                     const dueA = (stAObj.state !== 'closed' && stAObj.drawTs > 0 && nowEpoch >= stAObj.drawTs && appsA > 0) ? 0 : 1;
                     const dueB = (stBObj.state !== 'closed' && stBObj.drawTs > 0 && nowEpoch >= stBObj.drawTs && appsB > 0) ? 0 : 1;
                     if (dueA !== dueB) return dueA - dueB;
-                    const stA = a.status === 'closed' ? 1 : 0;
-                    const stB = b.status === 'closed' ? 1 : 0;
-                    if (stA !== stB) return stA - stB;
                     const scoreDiff = (Number(b.score) || 0) - (Number(a.score) || 0);
                     if (scoreDiff !== 0) return scoreDiff;
                     const cashDiff = getRouletteItemCashEquiv(b) - getRouletteItemCashEquiv(a);
@@ -10320,7 +10447,7 @@
                 });
 
             if (items.length === 0) {
-                listEl.innerHTML = `<div style="text-align: center; color: #a0aec0; padding: 18px;">등록된 룰렛템이 없습니다.</div>`;
+                listEl.innerHTML = `<div style="text-align: center; color: #a0aec0; padding: 18px;">진행 중인 룰렛템이 없습니다. (마감 완료 항목은 하단 아이템 당첨 이력으로 이동되었습니다.)</div>`;
             } else {
                 listEl.innerHTML = items.map(item => {
                     const apps = getValidRouletteAppsForItem(item.id);
@@ -10337,8 +10464,8 @@
                     const drawLabel = stInfo.drawTs > 0 ? formatKSTShortDT(stInfo.drawTs) : '-';
 
                     let stateBadgeHtml = '';
-                    if (stInfo.state === 'closed') {
-                        stateBadgeHtml = `<span class="status-chip done">✓ 마감 완료 (${winners.length}/${stInfo.totalQty}명 확정)</span>`;
+                    if (item.isAlwaysOn) {
+                        stateBadgeHtml = `<span class="status-chip done">📦 상시 신청 (잔여 ${stInfo.remainQty}/${stInfo.totalQty}개)</span>`;
                     } else if (stInfo.state === 'upcoming') {
                         stateBadgeHtml = `<span class="status-chip active">⏳ 오픈 대기</span>`;
                     } else if (stInfo.state === 'draw_waiting') {
@@ -10346,7 +10473,7 @@
                     } else if (stInfo.state === 'expired_cooldown') {
                         stateBadgeHtml = `<span class="status-chip" style="background:rgba(160,174,192,0.16); color:#cbd5e0; border:1px solid #4a5568;">유찰 마감 (${formatKSTShortDT(stInfo.reopenAfterTs)} 이후 재오픈)</span>`;
                     } else if (stInfo.state === 'expired_ready') {
-                        stateBadgeHtml = `<span class="status-chip active">유찰 · 차기 신청기간 설정 가능</span>`;
+                        stateBadgeHtml = `<span class="status-chip active">유찰 · 상시 전환 또는 재오픈 가능</span>`;
                     } else {
                         stateBadgeHtml = `<span class="status-chip done">● 신청 진행 중 (잔여 ${stInfo.remainQty}/${stInfo.totalQty}개)</span>`;
                     }
@@ -10356,10 +10483,8 @@
                         : '';
 
                     let winnerControlHtml = '';
-                    if (isClosed) {
-                        winnerControlHtml = `<span style="font-size:12px; color:#a0aec0;">모든 수량(${stInfo.totalQty}개)의 당첨 확정이 완료되었습니다.</span>`;
-                    } else if (remainingApps.length === 0) {
-                        winnerControlHtml = `<span style="font-size:12px; color:#a0aec0;">추첨 가능한 잔여 신청자가 없습니다.</span>`;
+                    if (remainingApps.length === 0) {
+                        winnerControlHtml = `<span style="font-size:12px; color:#a0aec0;">${item.isAlwaysOn ? '상시 신청 탭에서 혈원 선착순 획득 대기 중입니다.' : '추첨 가능한 잔여 신청자가 없습니다.'}</span>`;
                     } else {
                         const opts = remainingApps.map(a => {
                             const mem = membersData[a.uid];
@@ -10382,10 +10507,13 @@
                         `;
                     }
 
-                    const isDrawDue = (!isClosed && stInfo.drawTs > 0 && nowEpoch >= stInfo.drawTs && remainingApps.length > 0);
+                    const isDrawDue = (!isClosed && !item.isAlwaysOn && stInfo.drawTs > 0 && nowEpoch >= stInfo.drawTs && remainingApps.length > 0);
                     const cardBorderStyle = isDrawDue
                         ? '2px solid #ed8936; box-shadow: 0 0 14px rgba(237,137,54,0.28);'
-                        : `1px solid ${isClosed ? '#4a3b73' : '#6b46c1'}`;
+                        : '1px solid #6b46c1';
+                    const convertBtnHtml = !item.isAlwaysOn
+                        ? `<button type="button" class="btn-sm" style="padding:4px 9px; font-size:11px; min-height:30px; background:#2b6cb0;" onclick="convertRouletteItemToAlwaysOn('${safeItemId}')">📦 상시 신청으로 전환</button>`
+                        : '';
                     return `
                         <div style="background: #120d22; border: ${cardBorderStyle}; border-radius: 8px; padding: 14px;">
                             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
@@ -10399,12 +10527,13 @@
                                 </div>
                                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                                     ${stateBadgeHtml}
+                                    ${convertBtnHtml}
                                     <button type="button" class="btn-sm secondary" style="padding:4px 9px; font-size:11px; min-height:30px;" onclick="startEditRouletteItem('${safeItemId}')">수정</button>
                                     <button type="button" class="btn-sm danger" style="padding:4px 9px; font-size:11px; min-height:30px;" onclick="deleteRouletteItem('${safeItemId}')">삭제</button>
                                 </div>
                             </div>
                             <div style="font-size:11.5px; color:#a0aec0; margin-bottom:6px;">
-                                신청 기간: <b style="color:#cbd5e0;">${escapeHtml(startLabel)} ~ ${escapeHtml(endLabel)}</b> · 추첨 일시: <b style="color:#68d391;">${escapeHtml(drawLabel)}</b>
+                                ${item.isAlwaysOn ? '구분: <b style="color:#68d391;">상시 신청 (선착순)</b>' : `신청 기간: <b style="color:#cbd5e0;">${escapeHtml(startLabel)} ~ ${escapeHtml(endLabel)}</b> · 추첨 일시: <b style="color:#68d391;">${escapeHtml(drawLabel)}</b>`}
                             </div>
                             <div style="font-size:12px; color:#cbd5e0; margin-bottom:8px; display:flex; align-items:center; flex-wrap:wrap; gap:5px;">
                                 <span>신청 인원: <b>${apps.length}명</b></span>
@@ -10424,56 +10553,122 @@
                 }).join('');
             }
 
-            if (histTbody) {
+            if (histGrid) {
                 const allWins = Object.values(rouletteWinHistoryData || {})
                     .filter(Boolean)
                     .sort((a, b) => (b.wonAtTs || 0) - (a.wonAtTs || 0));
 
+                // 기존 과거 당첨 이력 중 received 필드가 없는 항목은 최초 1회 수령완료(true)로 자동 초기화
+                if (isOperator(currentUser) && !window._migratedLegacyWinReceived) {
+                    window._migratedLegacyWinReceived = true;
+                    const legacyUnmarked = allWins.filter(w => w.received === undefined);
+                    if (legacyUnmarked.length > 0) {
+                        const patch = {};
+                        legacyUnmarked.forEach(w => {
+                            w.received = true;
+                            patch[`settings/rouletteWinHistory/${w.id}/received`] = true;
+                        });
+                        update(ref(db), patch);
+                    }
+                }
+
+                const uniqueDates = Array.from(new Set(allWins.map(w => String(w.wonAt || '').split(' ')[0]).filter(Boolean)));
+                const latestDateDefault = uniqueDates.length > 0 ? uniqueDates[0] : 'ALL';
+
                 if (histDateSel) {
-                    const prevVal = histDateSel.value || 'ALL';
-                    const uniqueDates = Array.from(new Set(allWins.map(w => String(w.wonAt || '').split(' ')[0]).filter(Boolean)));
-                    let dOpts = `<option value="ALL">전체 날짜 보기 (${allWins.length}건)</option>`;
+                    const prevVal = histDateSel.value;
+                    let dOpts = '';
                     uniqueDates.forEach(dStr => {
                         const cnt = allWins.filter(w => String(w.wonAt || '').startsWith(dStr)).length;
                         dOpts += `<option value="${escapeAttr(dStr)}">${escapeHtml(dStr)} (${cnt}건)</option>`;
                     });
+                    dOpts += `<option value="ALL">전체 날짜 보기 (${allWins.length}건)</option>`;
                     histDateSel.innerHTML = dOpts;
-                    if (prevVal === 'ALL' || uniqueDates.includes(prevVal)) {
+                    if (prevVal && (prevVal === 'ALL' || uniqueDates.includes(prevVal))) {
                         histDateSel.value = prevVal;
+                    } else {
+                        histDateSel.value = latestDateDefault;
                     }
                 }
 
-                const filterDate = histDateSel ? histDateSel.value : 'ALL';
-                const wins = (filterDate && filterDate !== 'ALL')
+                const filterDate = histDateSel ? histDateSel.value : latestDateDefault;
+                const recvFilter = document.getElementById('admin-rl-hist-recv-filter')?.value || 'ALL';
+                const searchQ = (document.getElementById('admin-rl-hist-search')?.value || '').trim().toLowerCase();
+
+                let wins = (filterDate && filterDate !== 'ALL')
                     ? allWins.filter(w => String(w.wonAt || '').startsWith(filterDate))
                     : allWins;
 
+                if (recvFilter === 'RECEIVED') {
+                    wins = wins.filter(w => w.received === true);
+                } else if (recvFilter === 'UNRECEIVED') {
+                    wins = wins.filter(w => w.received !== true);
+                }
+
+                if (searchQ) {
+                    wins = wins.filter(w => {
+                        const nm = (membersData[w.uid]?.name || w.userName || '').toLowerCase();
+                        const itNm = (w.itemName || '').toLowerCase();
+                        return nm.includes(searchQ) || itNm.includes(searchQ);
+                    });
+                }
+
+                // 총 금액 / 받은 금액 합계 산출 (안 받은 금액은 표시하지 않음)
+                let totalCashSum = 0;
+                let receivedCashSum = 0;
+                wins.forEach(w => {
+                    const itemRef = w.itemId ? rouletteItemsData[w.itemId] : null;
+                    const cashAmt = Number(w.cashPrice) > 0
+                        ? Number(w.cashPrice)
+                        : (itemRef ? getRouletteItemCashEquiv(itemRef) : ((Number(w.scoreDeducted) || 0) * 20000));
+                    totalCashSum += cashAmt;
+                    if (w.received === true) {
+                        receivedCashSum += cashAmt;
+                    }
+                });
+                const totalCashEl = document.getElementById('admin-rl-total-cash');
+                const recvCashEl = document.getElementById('admin-rl-received-cash');
+                if (totalCashEl) totalCashEl.innerText = `${totalCashSum.toLocaleString('ko-KR')}원`;
+                if (recvCashEl) recvCashEl.innerText = `${receivedCashSum.toLocaleString('ko-KR')}원`;
+
                 if (wins.length === 0) {
-                    histTbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #a0aec0; padding: 18px;">당첨 이력이 없습니다.</td></tr>`;
+                    histGrid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: #a0aec0; padding: 18px;">조건에 해당하는 당첨 이력이 없습니다.</div>`;
                 } else {
-                    histTbody.innerHTML = wins.map(w => {
+                    histGrid.innerHTML = wins.map(w => {
                         const safeWinId = escapeAttr(w.id);
                         const latestName = membersData[w.uid]?.name || w.userName;
-                        const statusHtml = w.unrestricted
-                            ? `<span style="color:#68d391; font-weight:bold;">재신청 허용됨</span>`
-                            : `<span style="color:#fbd38d; font-weight:bold;">제한 적용 중</span>`;
+                        const isRecv = w.received === true;
+                        const itemRef = w.itemId ? rouletteItemsData[w.itemId] : null;
+                        const cashAmt = Number(w.cashPrice) > 0
+                            ? Number(w.cashPrice)
+                            : (itemRef ? getRouletteItemCashEquiv(itemRef) : ((Number(w.scoreDeducted) || 0) * 20000));
+
                         const toggleBtn = w.unrestricted
-                            ? `<button type="button" class="btn-sm secondary" style="padding:3px 8px; font-size:11px; min-height:28px;" onclick="toggleRouletteWinRestriction('${safeWinId}', false)">제한 복원</button>`
-                            : `<button type="button" class="btn-sm success" style="padding:3px 8px; font-size:11px; min-height:28px;" onclick="toggleRouletteWinRestriction('${safeWinId}', true)">재신청 허용</button>`;
+                            ? `<button type="button" class="btn-sm secondary" style="padding:2px 7px; font-size:10.5px; min-height:24px;" onclick="toggleRouletteWinRestriction('${safeWinId}', false)">제한복원</button>`
+                            : `<button type="button" class="btn-sm secondary" style="padding:2px 7px; font-size:10.5px; min-height:24px;" onclick="toggleRouletteWinRestriction('${safeWinId}', true)">재신청허용</button>`;
 
                         return `
-                            <tr>
-                                <td>${escapeHtml(w.wonAt || '-')}</td>
-                                <td><span class="cat-chip">${escapeHtml(w.category || '기타')}</span></td>
-                                <td style="font-weight:bold; color:#e9d8fd;">${escapeHtml(w.itemName)}</td>
-                                <td><b>${escapeHtml(latestName)}</b></td>
-                                <td style="color:#fc8181; font-weight:bold;">-${Number(w.scoreDeducted) || 0}점</td>
-                                <td>${statusHtml}</td>
-                                <td style="white-space:nowrap;">
-                                    ${toggleBtn}
-                                    <button type="button" class="btn-sm danger" style="padding:3px 8px; font-size:11px; min-height:28px; margin-left:4px;" onclick="cancelRouletteWinRecord('${safeWinId}')">당첨 취소</button>
-                                </td>
-                            </tr>
+                            <div class="win-mini-card ${isRecv ? 'is-received' : ''}">
+                                <div>
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                                        <b style="font-size:14px; color:#ffffff;">${escapeHtml(latestName)}</b>
+                                        <span class="cat-chip" style="font-size:10px; padding:2px 6px;">${escapeHtml(w.category || '기타')}</span>
+                                    </div>
+                                    <div style="font-size:13px; font-weight:bold; color:#e9d8fd; margin-bottom:4px;">${escapeHtml(w.itemName)}</div>
+                                    <div style="font-size:12px; color:#fbd38d; font-weight:bold;">금액: ${cashAmt.toLocaleString('ko-KR')}원 <span style="color:#fc8181; font-weight:normal;">(-${Number(w.scoreDeducted) || 0}점)</span></div>
+                                    <div style="font-size:10.5px; color:#a0aec0; margin-top:2px;">${escapeHtml(w.wonAt || '-')}</div>
+                                </div>
+                                <div style="border-top:1px solid #2a1f4e; padding-top:8px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                                    <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-size:12px; font-weight:bold; color:${isRecv ? '#68d391' : '#fbd38d'};">
+                                        <input type="checkbox" ${isRecv ? 'checked' : ''} onchange="toggleRouletteWinReceived('${safeWinId}', this.checked)">
+                                        <span>${isRecv ? '수령 완료' : '미수령'}</span>
+                                    </label>
+                                    <div style="display:flex; gap:4px;">
+                                        ${toggleBtn}
+                                        <button type="button" class="btn-sm danger" style="padding:2px 7px; font-size:10.5px; min-height:24px;" onclick="cancelRouletteWinRecord('${safeWinId}')">취소</button>
+                                    </div>
+                                </div>
+                            </div>
                         `;
                     }).join('');
                 }
@@ -10518,6 +10713,8 @@
                     userName: wName,
                     userClass: wClass,
                     scoreDeducted: deductScore,
+                    cashPrice: getRouletteItemCashEquiv(item),
+                    received: false,
                     wonAt: wonAtStr,
                     wonAtTs: kp.epochMs + i,
                     unrestricted: item.restrictDuplicate === false
@@ -10598,6 +10795,8 @@
                         userName: wName,
                         userClass: wClass,
                         scoreDeducted: deductScore,
+                        cashPrice: getRouletteItemCashEquiv(item),
+                        received: false,
                         wonAt: wonAtStr,
                         wonAtTs: kp.epochMs + i,
                         unrestricted: item.restrictDuplicate === false
@@ -10736,6 +10935,8 @@
                 userName: winnerName,
                 userClass: winnerClass,
                 scoreDeducted: deductScore,
+                cashPrice: getRouletteItemCashEquiv(item),
+                received: false,
                 wonAt: wonAtStr,
                 wonAtTs: kp.epochMs,
                 unrestricted: item.restrictDuplicate === false
@@ -10812,6 +11013,8 @@
                     userName: wName,
                     userClass: wClass,
                     scoreDeducted: deductScore,
+                    cashPrice: getRouletteItemCashEquiv(item),
+                    received: false,
                     wonAt: wonAtStr,
                     wonAtTs: kp.epochMs + idx,
                     unrestricted: item.restrictDuplicate === false
@@ -12708,6 +12911,228 @@
             renderMemberRouletteList();
             renderAdminRouletteManage();
             loadRankingData();
+        };
+
+
+        /* =========================================================================
+           전체 혈원 강제 새로고침 신호 송출 및 실시간 수신 자동 새로고침
+           ========================================================================= */
+        let initialForceReloadToken = null;
+        onValue(ref(db, 'settings/forceReloadToken'), (snap) => {
+            const token = snap.val();
+            if (!token) return;
+            if (initialForceReloadToken === null) {
+                initialForceReloadToken = String(token);
+                return;
+            }
+            if (String(token) !== initialForceReloadToken) {
+                const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+                    setTimeout(() => location.reload(), 4000);
+                } else {
+                    location.reload();
+                }
+            }
+        });
+
+        window.sendGlobalForceReloadSignal = async function() {
+            if (!isOperator(currentUser)) return;
+            if (!confirm("현재 홈페이지를 켜놓은 모든 혈원의 화면을 자동으로 새로고침하시겠습니까?")) return;
+            const newToken = `${getSyncedEpochMs()}_${Math.random().toString(36).slice(2, 6)}`;
+            initialForceReloadToken = newToken;
+            await set(ref(db, 'settings/forceReloadToken'), newToken);
+            alert("전체 혈원 강제 새로고침 신호를 전송했습니다.");
+        };
+
+        /* =========================================================================
+           종료된 보스타임 점수 일괄 변경
+           ========================================================================= */
+        window.populateBulkSlotScoreOptions = async function() {
+            const dateVal = document.getElementById('bulk-slot-score-date')?.value || getKSTDateString();
+            const sel = document.getElementById('bulk-slot-score-select');
+            if (!sel) return;
+            const monthKey = dateVal.slice(0, 7);
+            const monthObj = (await get(ref(db, `attendance/${monthKey}`))).val() || {};
+            const options = [];
+            Object.entries(monthObj).forEach(([slotKey, slotObj]) => {
+                if (!slotKey.startsWith(dateVal) || !slotObj || !slotObj.participants) return;
+                const activeParts = Object.entries(slotObj.participants).filter(([uid, p]) => uid !== 'admin_account' && p && p.name !== 'admin' && !p.optOutLocked);
+                if (activeParts.length === 0) return;
+                const sampleScore = Number(activeParts[0][1].score) || 1;
+                options.push({ slotKey, title: slotObj.name || slotKey, count: activeParts.length, sampleScore });
+            });
+            options.sort((a, b) => a.slotKey.localeCompare(b.slotKey));
+            sel.innerHTML = `<option value="">-- [${dateVal}] 기록된 보스 선택 (${options.length}건) --</option>` +
+                options.map(o => `<option value="${escapeAttr(o.slotKey)}">${escapeHtml(o.title)} (참여 ${o.count}명 · 현재 ${o.sampleScore}점)</option>`).join('');
+        };
+
+        window.applyBulkScoreToFinishedSlot = async function() {
+            if (!isOperator(currentUser)) return;
+            const dateVal = document.getElementById('bulk-slot-score-date')?.value || getKSTDateString();
+            const slotKey = document.getElementById('bulk-slot-score-select')?.value || '';
+            const newScore = parseInt(document.getElementById('bulk-slot-new-score')?.value || '', 10);
+            if (!slotKey || isNaN(newScore) || newScore < 0) {
+                alert("보스 시간대와 변경할 점수를 올바르게 입력해 주세요.");
+                return;
+            }
+            const monthKey = dateVal.slice(0, 7);
+            const slotRef = ref(db, `attendance/${monthKey}/${slotKey}`);
+            const slotObj = (await get(slotRef)).val();
+            if (!slotObj || !slotObj.participants) return;
+
+            const targetUids = Object.keys(slotObj.participants).filter(uid => uid !== 'admin_account' && slotObj.participants[uid] && !slotObj.participants[uid].optOutLocked);
+            if (!confirm(`[${slotObj.name || slotKey}] 참여자 ${targetUids.length}명의 점수를 모두 ${newScore}점으로 일괄 변경하시겠습니까?`)) return;
+
+            const updates = {};
+            targetUids.forEach(uid => {
+                updates[`attendance/${monthKey}/${slotKey}/participants/${uid}/score`] = newScore;
+                if (attendanceByMonth[monthKey]?.[slotKey]?.participants?.[uid]) {
+                    attendanceByMonth[monthKey][slotKey].participants[uid].score = newScore;
+                }
+            });
+            await update(ref(db), updates);
+            _invalidateDomainCache("attendance");
+            alert(`참여자 ${targetUids.length}명의 점수가 ${newScore}점으로 일괄 변경되었습니다.`);
+            populateBulkSlotScoreOptions();
+            loadRankingData();
+            loadMyActivityData();
+        };
+
+        /* =========================================================================
+           룰렛 신청 / 상시 신청(선착순) 전환 & 당첨 이력 수령 체크
+           ========================================================================= */
+        window._rouletteSubTabMode = 'regular';
+
+        window.switchRouletteSubTab = function(mode) {
+            window._rouletteSubTabMode = mode === 'always' ? 'always' : 'regular';
+            document.getElementById('rl-subtab-regular')?.classList.toggle('active', window._rouletteSubTabMode === 'regular');
+            document.getElementById('rl-subtab-always')?.classList.toggle('active', window._rouletteSubTabMode === 'always');
+            renderMemberRouletteList();
+        };
+
+        window.convertRouletteItemToAlwaysOn = async function(itemId) {
+            if (!isOperator(currentUser)) return;
+            const item = rouletteItemsData[itemId];
+            if (!item) return;
+            if (!confirm(`[${item.name}] 항목을 [상시 신청] 탭(선착순 즉시 획득)으로 전환하시겠습니까?`)) return;
+            item.isAlwaysOn = true;
+            item.status = 'open';
+            await set(ref(db, `settings/rouletteItems/${itemId}`), item);
+            renderAdminRouletteManage();
+            renderMemberRouletteList();
+        };
+
+        window.claimAlwaysOnRouletteItem = async function(itemId) {
+            if (!currentUser) return;
+            const lockKey = `alwaysClaim::${itemId}`;
+            if (pendingRouletteActions.has(lockKey)) return;
+            pendingRouletteActions.add(lockKey);
+            try {
+                const latestItem = (await get(ref(db, `settings/rouletteItems/${itemId}`))).val();
+                if (!latestItem || !latestItem.isAlwaysOn || latestItem.status === 'closed') {
+                    alert("이미 마감되었거나 신청할 수 없는 항목입니다.");
+                    return;
+                }
+                const totalQty = Math.max(1, parseInt(latestItem.quantity || 1, 10));
+                const winners = normalizeWinnersList(latestItem);
+                if (winners.length >= totalQty) {
+                    alert("이미 모든 수량이 선착순 마감되었습니다.");
+                    return;
+                }
+                if (winners.some(w => w.uid === currentUser.id)) {
+                    alert("이미 해당 아이템을 획득하셨습니다.");
+                    return;
+                }
+                const myClass = currentUser.class || '기사';
+                if (!isItemAllowedForClass(latestItem, myClass)) {
+                    alert("본인 클래스로는 신청할 수 없는 아이템입니다.");
+                    return;
+                }
+                if (hasDuplicateWinRestriction(currentUser.id, latestItem)) {
+                    alert("이미 당첨된 이력이 있어 재신청이 불가합니다.");
+                    return;
+                }
+                const needed = Math.max(0, Number(latestItem.score) || 0);
+                const scoreMap = await computeAllMembersTotalAndRemaining();
+                const myRemain = (scoreMap[currentUser.id] || { remainingScore: 0 }).remainingScore;
+                if (needed > myRemain) {
+                    alert(`잔여 점수가 부족합니다. (필요 ${needed}점 / 잔여 ${myRemain}점)`);
+                    return;
+                }
+                if (!confirm(`[${latestItem.name}] 아이템을 선착순 즉시 획득하시겠습니까?\n(잔여 점수 ${needed}점 차감 · 즉시 당첨 확정)`)) return;
+
+                const kp = getKSTParts();
+                const wonAtStr = `${kp.year}-${String(kp.month).padStart(2,'0')}-${String(kp.day).padStart(2,'0')} ${String(kp.hour).padStart(2,'0')}:${String(kp.minute).padStart(2,'0')}`;
+                const winId = 'win_' + kp.epochMs + '_' + Math.random().toString(36).slice(2, 6);
+                const cashVal = getRouletteItemCashEquiv(latestItem);
+
+                const winObj = {
+                    id: winId,
+                    itemId,
+                    itemName: latestItem.name,
+                    normItemName: normalizeNickname(latestItem.name),
+                    category: latestItem.category || '기타',
+                    uid: currentUser.id,
+                    userName: currentUser.name,
+                    userClass: myClass,
+                    scoreDeducted: needed,
+                    cashPrice: cashVal,
+                    received: false,
+                    wonAt: wonAtStr,
+                    wonAtTs: kp.epochMs,
+                    unrestricted: latestItem.restrictDuplicate === false
+                };
+
+                const nextWinners = [...winners, { uid: currentUser.id, name: currentUser.name, winId }];
+                latestItem.winners = nextWinners;
+                latestItem.winnerUid = nextWinners[0].uid;
+                latestItem.winnerName = nextWinners.map(w => w.name).join(', ');
+                if (nextWinners.length >= totalQty) latestItem.status = 'closed';
+
+                rouletteItemsData[itemId] = latestItem;
+                rouletteWinHistoryData[winId] = winObj;
+                await set(ref(db, `settings/rouletteItems/${itemId}`), latestItem);
+                await set(ref(db, `settings/rouletteWinHistory/${winId}`), winObj);
+
+                alert(`🎉 [${latestItem.name}] 선착순 획득이 확정되었습니다! (-${needed}점 차감)`);
+                renderMemberRouletteList();
+                renderAdminRouletteManage();
+            } finally {
+                pendingRouletteActions.delete(lockKey);
+            }
+        };
+
+        window.refreshAndCleanDuplicateRouletteApps = async function() {
+            if (!isOperator(currentUser)) return;
+            await refreshRouletteData();
+            const recentWinnerUids = new Set();
+            const allWins = Object.values(rouletteWinHistoryData || {}).filter(w => w && w.wonAt);
+            if (allWins.length > 0) {
+                allWins.sort((a, b) => (b.wonAtTs || 0) - (a.wonAtTs || 0));
+                const latestDate = String(allWins[0].wonAt).split(' ')[0];
+                allWins.filter(w => String(w.wonAt).startsWith(latestDate)).forEach(w => recentWinnerUids.add(w.uid));
+            }
+            let removedCnt = 0;
+            for (const [appKey, app] of Object.entries(rouletteAppsData || {})) {
+                if (!app || !recentWinnerUids.has(app.uid)) continue;
+                const it = rouletteItemsData[app.itemId];
+                if (!it || it.status === 'closed') continue;
+                delete rouletteAppsData[appKey];
+                await remove(ref(db, `settings/rouletteApps/${appKey}`));
+                removedCnt++;
+            }
+            renderAdminRouletteManage();
+            renderMemberRouletteList();
+            alert(`최신 명단으로 갱신되었습니다. (중복 당첨자 신청 제외: ${removedCnt}건)`);
+        };
+
+        window.toggleRouletteWinReceived = async function(winId, isReceived) {
+            if (!isOperator(currentUser)) return;
+            const w = rouletteWinHistoryData[winId];
+            if (!w) return;
+            w.received = Boolean(isReceived);
+            await set(ref(db, `settings/rouletteWinHistory/${winId}/received`), Boolean(isReceived));
+            renderAdminRouletteManage();
         };
 
         initSystem();
