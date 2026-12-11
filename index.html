@@ -955,14 +955,16 @@
             border: 1px solid #44337a;
             line-height: 1.35;
         }
-        #tab-ranking .panel-box:nth-of-type(1) table {
+        .mob-only-label { display: none; }
+        .pc-only-label { display: inline; }
+        #ranking-summary-table {
             font-size: 12px;
         }
-        #tab-ranking .panel-box:nth-of-type(1) th {
+        #ranking-summary-table th {
             font-size: 11.5px;
             padding: 8px 6px;
         }
-        #tab-ranking .panel-box:nth-of-type(1) td {
+        #ranking-summary-table td {
             font-size: 12px;
             padding: 8px 6px;
         }
@@ -1048,40 +1050,76 @@
             #ranking-detail-subtitle {
                 font-size: 10.5px !important;
             }
-            #tab-ranking .panel-box:nth-of-type(1) {
-                padding: 10px 6px !important;
-                overflow-x: auto !important;
+            .pc-only-label { display: none !important; }
+            .mob-only-label { display: inline !important; }
+            #ranking-summary-panel {
+                padding: 10px 4px !important;
+                overflow-x: hidden !important;
             }
-            #tab-ranking .panel-box:nth-of-type(1) table {
+            #ranking-summary-table {
                 min-width: 0 !important;
                 width: 100% !important;
-                table-layout: auto !important;
-                font-size: 10.5px !important;
+                table-layout: fixed !important;
+                font-size: 10px !important;
             }
-            #tab-ranking .panel-box:nth-of-type(1) th,
-            #tab-ranking .panel-box:nth-of-type(1) td {
-                padding: 6px 2px !important;
-                font-size: 10.5px !important;
+            #ranking-summary-table th,
+            #ranking-summary-table td {
+                padding: 6px 1px !important;
+                font-size: 10px !important;
                 white-space: nowrap !important;
-                word-break: keep-all !important;
+                overflow: hidden !important;
+                text-overflow: clip !important;
                 text-align: center !important;
             }
-            #tab-ranking .panel-box:nth-of-type(1) th:nth-child(2),
-            #tab-ranking .panel-box:nth-of-type(1) td:nth-child(2) {
-                text-align: left !important;
-                padding-left: 4px !important;
-                min-width: 62px !important;
+            /* 순위 */
+            #ranking-summary-table th:nth-child(1),
+            #ranking-summary-table td:nth-child(1) {
+                width: 26px !important;
             }
-            #tab-ranking .panel-box:nth-of-type(1) .rank-unit {
+            /* 캐릭터명 */
+            #ranking-summary-table th:nth-child(2),
+            #ranking-summary-table td:nth-child(2) {
+                width: auto !important;
+                text-align: left !important;
+                padding-left: 3px !important;
+            }
+            /* 메인 / 이프 / 카파 / 특수 */
+            #ranking-summary-table th:nth-child(3),
+            #ranking-summary-table td:nth-child(3),
+            #ranking-summary-table th:nth-child(4),
+            #ranking-summary-table td:nth-child(4),
+            #ranking-summary-table th:nth-child(5),
+            #ranking-summary-table td:nth-child(5),
+            #ranking-summary-table th:nth-child(6),
+            #ranking-summary-table td:nth-child(6) {
+                width: 23px !important;
+            }
+            /* 가감점(사유) 모바일 숨김 (10개 컬럼 한 화면 100% 맞춤) */
+            #ranking-summary-table th:nth-child(7),
+            #ranking-summary-table td:nth-child(7) {
                 display: none !important;
             }
-            #tab-ranking .panel-box:nth-of-type(1) .class-tag-inline {
+            /* 일일 / 1주 / 2주 / 합계 */
+            #ranking-summary-table th:nth-child(8),
+            #ranking-summary-table td:nth-child(8),
+            #ranking-summary-table th:nth-child(9),
+            #ranking-summary-table td:nth-child(9),
+            #ranking-summary-table th:nth-child(10),
+            #ranking-summary-table td:nth-child(10),
+            #ranking-summary-table th:nth-child(11),
+            #ranking-summary-table td:nth-child(11) {
+                width: 26px !important;
+            }
+            #ranking-summary-table .rank-unit {
+                display: none !important;
+            }
+            #ranking-summary-table .class-tag-inline {
                 display: block !important;
-                font-size: 9px !important;
+                font-size: 8.5px !important;
                 line-height: 1.2 !important;
             }
-            #tab-ranking .panel-box:nth-of-type(1) .rank-sub-line {
-                font-size: 9px !important;
+            #ranking-summary-table .rank-sub-line {
+                font-size: 8.5px !important;
                 line-height: 1.2 !important;
             }
             .win-card-grid {
@@ -1153,6 +1191,7 @@
                     <option value="요정">요정</option>
                     <option value="법사">법사</option>
                     <option value="군주">군주</option>
+                    <option value="도적">도적</option>
                 </select>
             </div>
             <div class="input-group" style="margin-bottom:10px;">
@@ -1271,6 +1310,7 @@
                     <option value="요정">요정</option>
                     <option value="법사">법사</option>
                     <option value="군주">군주</option>
+                    <option value="도적">도적</option>
                 </select>
             </div>
             <div class="input-group">
@@ -1624,6 +1664,7 @@
                             <option value="요정">클래스: 요정</option>
                             <option value="법사">클래스: 법사</option>
                             <option value="군주">클래스: 군주</option>
+                            <option value="도적">클래스: 도적</option>
                         </select>
                         <select id="ranking-sort-mode" class="month-select" onchange="loadRankingData()">
                             <option value="round_total" selected>정렬: 합계</option>
@@ -1643,7 +1684,7 @@
                     </div>
                 </div>
 
-                <div class="panel-<div class="sub-box">
+                <div id="ranking-summary-panel" class="panel-box">
                     <div style="font-weight: bold; color: #d6bcfa; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                         <span id="ranking-detail-subtitle">*참여 횟수 세부요약*</span>
                         <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
@@ -1654,14 +1695,14 @@
                             <input type="date" id="daily-score-date" class="admin-input" onchange="loadRankingData()" style="padding: 5px; font-size: 13px;">
                         </div>
                     </div>
-                    <table>
+                    <table id="ranking-summary-table">
                         <thead>
                             <tr>
                                 <th style="width: 54px;">순위</th>
                                 <th>캐릭터명</th>
                                 <th>메인</th>
-                                <th>이프/드</th>
-                                <th>카스파</th>
+                                <th><span class="pc-only-label">이프/드</span><span class="mob-only-label">이프</span></th>
+                                <th><span class="pc-only-label">카스파</span><span class="mob-only-label">카파</span></th>
                                 <th>특수</th>
                                 <th>가감점(사유)</th>
                                 <th style="color: #fbd38d;">일일</th>
@@ -2157,6 +2198,7 @@
                                     <option value="요정">요정</option>
                                     <option value="법사">법사</option>
                                     <option value="군주">군주</option>
+                                    <option value="도적">도적</option>
                                 </select>
                                 <select id="admin-score-sort" class="admin-input" onchange="renderAdminMemberScoresTab()" style="padding: 6px 10px; font-size: 13px; min-height: 36px;">
                                     <option value="remaining" selected>정렬: 잔여 점수순</option>
@@ -2278,6 +2320,10 @@
                                 <label class="chk-label" style="min-height: 34px; padding: 4px 10px;">
                                     <input type="checkbox" class="admin-rl-cls-chk" value="군주" checked onchange="syncAdminRlAllClass()">
                                     <span>군주</span>
+                                </label>
+                                <label class="chk-label" style="min-height: 34px; padding: 4px 10px;">
+                                    <input type="checkbox" class="admin-rl-cls-chk" value="도적" checked onchange="syncAdminRlAllClass()">
+                                    <span>도적</span>
                                 </label>
                             </div>
 
@@ -3138,8 +3184,15 @@
             }
         }
 
-        function _ensureRealtimeSubscription() {
-            if (_realtimeInitialized) return;
+        let _realtimeChannel = null;
+        let _realtimeReconnectTimer = null;
+
+        function _ensureRealtimeSubscription(forceReconnect = false) {
+            if (_realtimeInitialized && !forceReconnect) return;
+            if (_realtimeChannel) {
+                try { supabase.removeChannel(_realtimeChannel); } catch (e) {}
+                _realtimeChannel = null;
+            }
             _realtimeInitialized = true;
             const tableToDomain = {
                 members: "members",
@@ -3155,7 +3208,25 @@
                     _notifyListenersForDomain(domain);
                 });
             });
-            channel.subscribe();
+            channel.subscribe((status) => {
+                if (status === "SUBSCRIBED") {
+                    if (_realtimeReconnectTimer) {
+                        clearTimeout(_realtimeReconnectTimer);
+                        _realtimeReconnectTimer = null;
+                    }
+                } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+                    _realtimeInitialized = false;
+                    if (!_realtimeReconnectTimer) {
+                        _realtimeReconnectTimer = setTimeout(() => {
+                            _realtimeReconnectTimer = null;
+                            if (typeof document === "undefined" || document.visibilityState !== "hidden") {
+                                _ensureRealtimeSubscription(true);
+                            }
+                        }, 4000);
+                    }
+                }
+            });
+            _realtimeChannel = channel;
         }
 
         function onValue(targetRef, callback) {
@@ -4107,6 +4178,9 @@
             startAutoRefreshScheduler();
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible') {
+                    if (!_realtimeInitialized || !_realtimeChannel || _realtimeChannel.state !== 'joined') {
+                        _ensureRealtimeSubscription(true);
+                    }
                     if (_pendingHiddenDomains.size > 0) {
                         const domainsToSync = Array.from(_pendingHiddenDomains);
                         _pendingHiddenDomains.clear();
@@ -6653,7 +6727,10 @@
             } finally {
                 isFlushingPendingDbQueue = false;
                 if (hasPendingDbOps()) {
-                    schedulePendingDbQueueFlush(4000);
+                    const remaining = readPendingDbQueue();
+                    const maxRetry = remaining.reduce((mx, it) => Math.max(mx, it.retries || 0), 0);
+                    const backoffMs = Math.min(30000, 3000 * Math.pow(2, Math.min(maxRetry, 3)));
+                    schedulePendingDbQueueFlush(backoffMs);
                 } else {
                     await _notifyListenersForDomain("attendance", true);
                 }
@@ -12255,7 +12332,7 @@
         function extractCandidateNameTokensFromOcr(rawText) {
             const tokens = new Set();
             const lines = String(rawText || '').split(/\r?\n/);
-            const stopWords = new Set(['퓨리', '기사', '요정', '법사', '군주', '다엘', '용기사', '환술사', '전사', '검사', '방장', '관리자', '운영진']);
+            const stopWords = new Set(['퓨리', '기사', '요정', '법사', '군주', '도적', '다엘', '용기사', '환술사', '전사', '검사', '방장', '관리자', '운영진']);
 
             lines.forEach(line => {
                 const cleaned = line
@@ -12349,7 +12426,7 @@
         function extractNicknameTokensFromText(rawText) {
             const tokens = [];
             const seen = new Set();
-            const stopWords = new Set(['퓨리', '기사', '요정', '법사', '군주', '다엘', '용기사', '환술사', '전사', '검사', '방장', '관리자', '운영진', '부군주', '간부', '총무', '참여', '출석']);
+            const stopWords = new Set(['퓨리', '기사', '요정', '법사', '군주', '도적', '다엘', '용기사', '환술사', '전사', '검사', '방장', '관리자', '운영진', '부군주', '간부', '총무', '참여', '출석']);
             const lines = String(rawText || '').split(/\r?\n/);
 
             lines.forEach(line => {
@@ -12661,6 +12738,7 @@
                     <option value="요정" ${classVal==='요정'?'selected':''}>요정</option>
                     <option value="법사" ${classVal==='법사'?'selected':''}>법사</option>
                     <option value="군주" ${classVal==='군주'?'selected':''}>군주</option>
+                    <option value="도적" ${classVal==='도적'?'selected':''}>도적</option>
                 `;
 
                 html += `
