@@ -2725,12 +2725,7 @@
                 obj.reopenedByAdmin = Boolean(row.reopened_manual);
             }
             if (row.participants && typeof row.participants === "object") {
-                const clonedParts = { ...row.participants };
-                if (clonedParts._trianonMeta && typeof clonedParts._trianonMeta === "object") {
-                    obj.trianonMeta = { ...clonedParts._trianonMeta };
-                    delete clonedParts._trianonMeta;
-                }
-                obj.participants = clonedParts;
+                obj.participants = row.participants;
             }
             return obj;
         }
@@ -3089,12 +3084,6 @@
                 } else {
                     _setByPath(sObj, parts.slice(3), val);
                 }
-                const writeParts = { ...(sObj.participants || {}) };
-                if (sObj.trianonMeta && typeof sObj.trianonMeta === "object") {
-                    writeParts._trianonMeta = sObj.trianonMeta;
-                } else {
-                    delete writeParts._trianonMeta;
-                }
                 await supabase.from("attendance_slots").upsert({
                     month_key: monthKey,
                     slot_key: slotKey,
@@ -3103,7 +3092,7 @@
                     is_closed: Boolean(sObj.isClosed),
                     closed_reason: sObj.closedReason || null,
                     reopened_manual: Boolean(sObj.reopenedManual || sObj.reopenedByAdmin),
-                    participants: writeParts
+                    participants: sObj.participants || {}
                 });
                 return "attendance";
             }
@@ -3172,12 +3161,6 @@
                 for (const p of patches) {
                     _setByPath(sObj, p.subParts, p.val);
                 }
-                const writeParts = { ...(sObj.participants || {}) };
-                if (sObj.trianonMeta && typeof sObj.trianonMeta === "object") {
-                    writeParts._trianonMeta = sObj.trianonMeta;
-                } else {
-                    delete writeParts._trianonMeta;
-                }
                 await supabase.from("attendance_slots").upsert({
                     month_key: monthKey,
                     slot_key: slotKey,
@@ -3186,7 +3169,7 @@
                     is_closed: Boolean(sObj.isClosed),
                     closed_reason: sObj.closedReason || null,
                     reopened_manual: Boolean(sObj.reopenedManual || sObj.reopenedByAdmin),
-                    participants: writeParts
+                    participants: sObj.participants || {}
                 });
                 touchedDomains.add("attendance");
             }
@@ -5517,7 +5500,7 @@
             const participants = slotObj.participants || {};
             return Object.entries(participants)
                 .filter(([uid, p]) => {
-                    if (uid === 'admin_account' || uid === '_trianonMeta' || !p || p.name === 'admin') return false;
+                    if (uid === 'admin_account' || !p || p.name === 'admin') return false;
                     const m = membersData[uid];
                     return !m || m.approved !== false;
                 })
@@ -5812,7 +5795,7 @@
                     if (slotData.reopenedManual || slotData.reopenedByAdmin) return;
 
                     const isOmanSlot = slotKey.includes('_oman_');
-                    let validParticipants = Object.entries(slotData.participants).filter(([u, p]) => u !== '_trianonMeta' && p && p.name !== 'admin' && !p.optOutLocked).map(([, p]) => p);
+                    let validParticipants = Object.values(slotData.participants).filter(p => p && p.name !== 'admin' && !p.optOutLocked);
                     let totalCount = validParticipants.length;
                     let completedCount = validParticipants.filter(p => p.status && p.status.includes("참여 완료")).length;
 
@@ -5859,7 +5842,7 @@
                             hasChanges = true;
                         }
                         Object.entries(slotData.participants).forEach(([uid, pData]) => {
-                            if (uid !== '_trianonMeta' && pData && pData.status === "참여 중") {
+                            if (pData && pData.status === "참여 중") {
                                 const is3hTimeoutClose = (shouldCloseBy3hAuto && !shouldCloseByMajority && !shouldCloseBySmallAll);
                                 const endEpoch = is3hTimeoutClose ? plus3hTs : getSyncedEpochMs();
                                 const kp = getKSTParts(endEpoch);
@@ -5964,11 +5947,7 @@
 
             const openBeforeMin = Number(activeSched.openBeforeMin ?? 30);
             const diffMinutes = (now.getTime() - activeSched.time.getTime()) / (1000 * 60);
-            const isMainTimeSlot = !activeSched.isCustom && !sched.isOman && activeSched.name.includes("메인타임");
-            const trianonMeta = (slotObj && slotObj.trianonMeta && slotObj.trianonMeta.active) ? slotObj.trianonMeta : null;
-            const trianonBonus = trianonMeta ? (Number(trianonMeta.bonusScore) || 5) : 0;
-            const baseAssignedScore = (activeSched.customScore !== undefined ? Number(activeSched.customScore) : getScoreForBossName(activeSched.name)) + Number(activeSched.extraScore || 0);
-            const assignedScore = baseAssignedScore + trianonBonus;
+            const assignedScore = (activeSched.customScore !== undefined ? Number(activeSched.customScore) : getScoreForBossName(activeSched.name)) + Number(activeSched.extraScore || 0);
             const myRecord = currentUser ? participants[currentUser.id] : null;
             const isOptOutLocked = Boolean(myRecord && myRecord.optOutLocked);
 
@@ -6080,16 +6059,6 @@
                     statusColor = "#68d391";
                     buttonsHtml = `<button class="participate-btn cancel" onclick="revertCompletedToOngoing('${encMonth}','${encSlot}')">완료 취소</button>`;
                 }
-                if (isMainTimeSlot) {
-                    if (!trianonMeta) {
-                        buttonsHtml += `<button type="button" class="btn-sm" style="background: linear-gradient(135deg, #dd6b20, #e53e3e); color: #ffffff; border: 1px solid #fbd38d; box-shadow: 0 2px 10px rgba(221, 107, 32, 0.45);" onclick="activateSlotTrianon('${encMonth}','${encSlot}','${encName}',${targetTs})">🔥 트리아논 추가</button>`;
-                    } else {
-                        buttonsHtml += `<button type="button" class="btn-sm" style="background: rgba(221, 107, 32, 0.2); color: #fbd38d; border: 1px solid #dd6b20; cursor: default;" disabled>🔥 트리아논 적용됨 (+5점)</button>`;
-                        if (isOperator(currentUser)) {
-                            buttonsHtml += `<button type="button" class="btn-sm secondary" onclick="cancelSlotTrianon('${encMonth}','${encSlot}')" title="트리아논 +5점 적용 해제 및 점수 원복">↩ 트리아논 취소</button>`;
-                        }
-                    }
-                }
                 if (isOperator(currentUser)) {
                     const closeTitle = sched.isOman ? `${activeSched.name} 해당 층만 개별 마감` : "전원 참여 완료 및 즉시 마감";
                     buttonsHtml += `<button class="btn-sm danger" onclick="forceCloseBossSlot('${encMonth}','${encSlot}')" title="${escapeAttr(closeTitle)}">🔒 강제 마감</button>`;
@@ -6197,9 +6166,7 @@
                             ${omanFloorTabsHtml}
                             <div style="color: #cbd5e0; font-size: 13px; margin-top: 6px; line-height: 1.55;">
                                 <div>👥 보스타임 <b>${openBeforeMin}분 전</b> 오픈 ~ 완료(과반수/마감) 전까지 참여 가능</div>
-                                <div style="margin-top: 2px;">⭐ 배점: ${trianonMeta
-                                    ? `<b style="color:#fbd38d;">${baseAssignedScore}점 → ${assignedScore}점</b> <span style="font-size:11.5px; color:#feb2b2; font-weight:bold;">(🔥 트리아논 +${trianonBonus}점 적용 · 등록: ${escapeHtml(trianonMeta.activatedByName)}님 ${escapeHtml(trianonMeta.activatedAt || '')})</span>`
-                                    : `<b style="color:#b794f4;">${assignedScore}점</b>`}</div>
+                                <div style="margin-top: 2px; white-space: nowrap;">⭐ 배점: <b style="color:#b794f4;">${assignedScore}점</b></div>
                             </div>
                         </div>
                         <div class="boss-banner-right">
@@ -6230,10 +6197,7 @@
                         </div>
                     </details>` : ''}
                     <div class="card-party-box">
-                        <div style="font-weight: bold; margin-bottom: 8px; color: #d6bcfa; font-size: 13px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                            <span>실시간 참여 명단 (${escapeHtml(activeSched.name)})</span>
-                            ${trianonMeta ? `<span style="font-size:11.5px; color:#fbd38d; background:rgba(221,107,32,0.18); border:1px solid rgba(237,137,54,0.5); padding:2px 8px; border-radius:6px;">🔥 트리아논 +${trianonBonus}점 확인: ${escapeHtml(trianonMeta.activatedByName)}님 (${escapeHtml(trianonMeta.activatedAt || '')})</span>` : ''}
-                        </div>
+                        <div style="font-weight: bold; margin-bottom: 8px; color: #d6bcfa; font-size: 13px;">실시간 참여 명단 (${escapeHtml(activeSched.name)})</div>
                         <table>
                             <thead>
                                 <tr>
@@ -6558,24 +6522,14 @@
             return found ? ((Number(found.score) || 3) + (Number(found.extraScore) || 0)) : null;
         }
 
-        function getSlotTrianonBonus(monthKey, slotKey) {
-            const mKey = monthKey || String(slotKey || '').slice(0, 7);
-            const slotObj = ((attendanceByMonth[mKey] || {})[slotKey]) || ((allAttendanceCache[mKey] || {})[slotKey]) || {};
-            if (slotObj && slotObj.trianonMeta && slotObj.trianonMeta.active) {
-                return Number(slotObj.trianonMeta.bonusScore) || 5;
-            }
-            return 0;
-        }
-
-        function resolveSlotScore(slotKey, bossTitle, monthKey) {
+        function resolveSlotScore(slotKey, bossTitle) {
             let score = getOmanFloorScoreFromSlotKey(slotKey);
             if (score !== null) return score;
             score = getCustomScheduleScore(slotKey);
             if (score !== null) return score;
             const baseScore = getScoreForBossName(bossTitle || '');
             const fixedExtra = getFixedScheduleExtraScore(slotKey);
-            const trianonExtra = getSlotTrianonBonus(monthKey, slotKey);
-            return baseScore + fixedExtra + trianonExtra;
+            return baseScore + fixedExtra;
         }
 
 
@@ -6664,17 +6618,8 @@
                 if (prevPart && prevPart.optOutLocked) {
                     return { skippedLocked: true };
                 }
-                let finalJoinScore = Number(participantData.score);
-                if (sObj.trianonMeta && sObj.trianonMeta.active) {
-                    const serverBase = resolveSlotScore(slotKey, bossName || sObj.name || '', monthKey) - getSlotTrianonBonus(monthKey, slotKey);
-                    const tBonus = Number(sObj.trianonMeta.bonusScore) || 5;
-                    if (finalJoinScore < serverBase + tBonus) {
-                        finalJoinScore = serverBase + tBonus;
-                    }
-                }
                 const mergedPart = {
                     ...participantData,
-                    score: finalJoinScore,
                     startTime: (prevPart && prevPart.startTime) ? prevPart.startTime : participantData.startTime,
                     timestamp: (prevPart && Number(prevPart.timestamp) > 0) ? Number(prevPart.timestamp) : participantData.timestamp
                 };
@@ -6731,53 +6676,6 @@
                 }
             } else if (opType === "cancel_completed") {
                 sObj.participants[uid] = participantData;
-            } else if (opType === "trianon_add") {
-                if (sObj.trianonMeta && sObj.trianonMeta.active) {
-                    return { alreadyTrianon: true, slotObj: sObj };
-                }
-                const addBonus = 5;
-                sObj.name = sObj.name || bossName;
-                sObj.targetTimestamp = Number(sObj.targetTimestamp || targetTs || 0) || null;
-                sObj.trianonMeta = {
-                    active: true,
-                    bonusScore: addBonus,
-                    activatedByUid: uid,
-                    activatedByName: participantData.activatedByName,
-                    activatedAt: participantData.activatedAt,
-                    activatedTs: participantData.activatedTs
-                };
-                Object.entries(sObj.participants).forEach(([pUid, pData]) => {
-                    if (pUid === 'admin_account' || pUid === '_trianonMeta' || !pData || pData.name === 'admin' || pData.optOutLocked) return;
-                    const curSc = Number(pData.score);
-                    const baseSc = isNaN(curSc) ? (resolveSlotScore(slotKey, sObj.name || '', monthKey) - addBonus) : curSc;
-                    sObj.participants[pUid] = {
-                        ...pData,
-                        score: baseSc + addBonus
-                    };
-                });
-            } else if (opType === "trianon_remove") {
-                if (!sObj.trianonMeta || !sObj.trianonMeta.active) {
-                    return { notTrianon: true, slotObj: sObj };
-                }
-                const subBonus = Number(sObj.trianonMeta.bonusScore) || 5;
-                delete sObj.trianonMeta;
-                Object.entries(sObj.participants).forEach(([pUid, pData]) => {
-                    if (pUid === 'admin_account' || pUid === '_trianonMeta' || !pData || pData.name === 'admin' || pData.optOutLocked) return;
-                    const curSc = Number(pData.score);
-                    if (!isNaN(curSc)) {
-                        sObj.participants[pUid] = {
-                            ...pData,
-                            score: Math.max(0, curSc - subBonus)
-                        };
-                    }
-                });
-            }
-
-            const upsertParts = { ...(sObj.participants || {}) };
-            if (sObj.trianonMeta && typeof sObj.trianonMeta === "object") {
-                upsertParts._trianonMeta = sObj.trianonMeta;
-            } else {
-                delete upsertParts._trianonMeta;
             }
 
             const { error: upsErr } = await supabase.from("attendance_slots").upsert({
@@ -6788,7 +6686,7 @@
                 is_closed: Boolean(sObj.isClosed),
                 closed_reason: sObj.closedReason || null,
                 reopened_manual: Boolean(sObj.reopenedManual || sObj.reopenedByAdmin),
-                participants: upsertParts
+                participants: sObj.participants || {}
             });
             if (upsErr) throw upsErr;
 
@@ -6960,7 +6858,7 @@
 
                 const kp = getKSTParts(now.getTime());
                 const timeStr = `${String(kp.hour).padStart(2, '0')}:${String(kp.minute).padStart(2, '0')}:${String(kp.second).padStart(2, '0')}`;
-                const score = resolveSlotScore(slotKey, bossName, monthKey);
+                const score = resolveSlotScore(slotKey, bossName);
                 const finalStartTime = (cachedMyExisting && cachedMyExisting.startTime) ? cachedMyExisting.startTime : timeStr;
                 const finalStartTs = (cachedMyExisting && Number(cachedMyExisting.timestamp) > 0) ? Number(cachedMyExisting.timestamp) : kp.epochMs;
 
@@ -7259,107 +7157,6 @@
             await update(ref(db), updates);
             updateDashboard(true);
             loadRankingData();
-        };
-
-        window.activateSlotTrianon = async function(monthKey, slotKey, bossName, targetTs) {
-            if (!currentUser) return;
-            const slotObj = (attendanceByMonth[monthKey] || {})[slotKey] || {};
-            if (slotObj.trianonMeta && slotObj.trianonMeta.active) {
-                alert(`이미 [${slotObj.trianonMeta.activatedByName}]님이 트리아논 추가(+5점)를 등록했습니다.`);
-                return;
-            }
-            if (!confirm("🔥 이번 메인보탐에 트리아논이 등장했습니까?\n\n확인 시 현재 참여자 및 이후 참여자 전원에게 추가점수 +5점이 반영되며, 등록자 기록이 남습니다.")) {
-                return;
-            }
-
-            const kp = getKSTParts();
-            const timeStr = `${String(kp.hour).padStart(2, '0')}:${String(kp.minute).padStart(2, '0')}:${String(kp.second).padStart(2, '0')}`;
-            const meta = {
-                active: true,
-                bonusScore: 5,
-                activatedByUid: currentUser.id,
-                activatedByName: currentUser.name,
-                activatedAt: timeStr,
-                activatedTs: kp.epochMs
-            };
-
-            // 낙관적 로컬 반영
-            if (!attendanceByMonth[monthKey]) attendanceByMonth[monthKey] = {};
-            if (!attendanceByMonth[monthKey][slotKey]) attendanceByMonth[monthKey][slotKey] = { participants: {} };
-            attendanceByMonth[monthKey][slotKey].name = attendanceByMonth[monthKey][slotKey].name || bossName;
-            attendanceByMonth[monthKey][slotKey].targetTimestamp = attendanceByMonth[monthKey][slotKey].targetTimestamp || targetTs;
-            attendanceByMonth[monthKey][slotKey].trianonMeta = meta;
-            if (attendanceByMonth[monthKey][slotKey].participants) {
-                Object.entries(attendanceByMonth[monthKey][slotKey].participants).forEach(([pUid, pData]) => {
-                    if (pUid === 'admin_account' || pUid === '_trianonMeta' || !pData || pData.name === 'admin' || pData.optOutLocked) return;
-                    const curSc = Number(pData.score);
-                    pData.score = (isNaN(curSc) ? getScoreForBossName(bossName) : curSc) + 5;
-                });
-            }
-            updateDashboard(true);
-
-            const opObj = {
-                opType: "trianon_add",
-                monthKey,
-                slotKey,
-                uid: currentUser.id,
-                bossName,
-                targetTs,
-                participantData: meta
-            };
-            const opId = enqueuePendingDbOp(opObj);
-            try {
-                const res = await executeAtomicSlotParticipantOp(opObj);
-                removePendingDbOpById(opId);
-                if (res && res.alreadyTrianon) {
-                    alert(`이미 [${res.slotObj?.trianonMeta?.activatedByName || '다른 혈원'}]님이 먼저 트리아논 추가를 완료했습니다.`);
-                }
-                _notifyListenersForDomain("attendance", false);
-            } catch (err) {
-                console.warn("트리아논 추가 저장 지연 -> 임시 보관 후 재시도 예약:", err);
-                schedulePendingDbQueueFlush(3500);
-            }
-            loadRankingData();
-            loadMyActivityData();
-            updateDashboard(true);
-        };
-
-        window.cancelSlotTrianon = async function(monthKey, slotKey) {
-            if (!isOperator(currentUser)) return;
-            if (!confirm("🛠️ [트리아논 추가 취소]\n\n트리아논 추가 기록을 해제하고 해당 메인보탐 참여자 전원의 점수를 -5점 원복하시겠습니까?")) {
-                return;
-            }
-            const slotObj = (attendanceByMonth[monthKey] || {})[slotKey];
-            if (slotObj && slotObj.trianonMeta) {
-                const subVal = Number(slotObj.trianonMeta.bonusScore) || 5;
-                delete slotObj.trianonMeta;
-                if (slotObj.participants) {
-                    Object.entries(slotObj.participants).forEach(([pUid, pData]) => {
-                        if (pUid === 'admin_account' || pUid === '_trianonMeta' || !pData || pData.name === 'admin' || pData.optOutLocked) return;
-                        const curSc = Number(pData.score);
-                        if (!isNaN(curSc)) pData.score = Math.max(0, curSc - subVal);
-                    });
-                }
-            }
-            updateDashboard(true);
-
-            const opObj = {
-                opType: "trianon_remove",
-                monthKey,
-                slotKey,
-                uid: currentUser.id
-            };
-            const opId = enqueuePendingDbOp(opObj);
-            try {
-                await executeAtomicSlotParticipantOp(opObj);
-                removePendingDbOpById(opId);
-                _notifyListenersForDomain("attendance", false);
-            } catch (err) {
-                schedulePendingDbQueueFlush(3500);
-            }
-            loadRankingData();
-            loadMyActivityData();
-            updateDashboard(true);
         };
 
 
@@ -10171,21 +9968,15 @@
             return allowed.includes(userClass || '기사');
         }
 
-        function isElementalGloveName(rawName) {
-            const norm = normalizeNickname(rawName);
-            if (!norm.includes('장갑')) return false;
-            return norm.includes('풍령') || norm.includes('암령') || norm.includes('염령') || norm.includes('수령');
-        }
-
         function hasDuplicateWinRestriction(uid, item) {
             if (!item || item.restrictDuplicate === false) return false;
             const normTarget = normalizeNickname(item.name);
-            const targetIsElemGlove = isElementalGloveName(item.name);
-            return Object.values(rouletteWinHistoryData || {}).some(w => {
-                if (!w || w.uid !== uid || w.unrestricted) return false;
-                if (targetIsElemGlove && isElementalGloveName(w.itemName)) return true;
-                return normalizeNickname(w.itemName) === normTarget;
-            });
+            return Object.values(rouletteWinHistoryData || {}).some(w =>
+                w &&
+                w.uid === uid &&
+                !w.unrestricted &&
+                normalizeNickname(w.itemName) === normTarget
+            );
         }
 
         window.renderMemberRouletteList = async function() {
@@ -10392,8 +10183,7 @@
                         } else if (!classAllowed) {
                             btnHtml = `<button class="participate-btn" style="width:100%;" disabled>클래스 제한 (${escapeHtml(allowedLabel)})</button>`;
                         } else if (dupBlocked) {
-                            const dupLabel = isElementalGloveName(item.name) ? '속성 장갑 당첨 이력 있음 (재신청 불가)' : '당첨 이력 있음 (재신청 불가)';
-                            btnHtml = `<button class="participate-btn" style="width:100%;" disabled>${dupLabel}</button>`;
+                            btnHtml = `<button class="participate-btn" style="width:100%;" disabled>당첨 이력 있음 (재신청 불가)</button>`;
                         } else if (maxCountReached) {
                             btnHtml = `<button class="participate-btn" style="width:100%;" disabled>최대 2개 신청 완료</button>`;
                         } else if (wouldExceedScore) {
@@ -10440,11 +10230,7 @@
                                     <div>• 추첨 일시: <b style="color:#68d391;">${escapeHtml(drawLabel)}</b></div>
                                 </div>`}
                                 <div style="font-size: 11.5px; color: ${item.restrictDuplicate === false ? '#68d391' : '#a0aec0'}; margin-bottom: 6px;">
-                                    ${item.restrictDuplicate === false
-                                        ? '• 잡템 예외: 중복 당첨 시에도 재신청 가능'
-                                        : (isElementalGloveName(item.name)
-                                            ? '• 동시 중복 신청 가능 · 당첨 후 속성 장갑(풍/암/염/수령) 재신청 불가'
-                                            : '• 당첨 후 동일 아이템 재신청 불가')}
+                                    ${item.restrictDuplicate === false ? '• 잡템 예외: 중복 당첨 시에도 재신청 가능' : '• 당첨 후 동일 아이템 재신청 불가'}
                                 </div>
                                 ${item.note ? `<div style="font-size: 12px; color: #cbd5e0; background: #120d22; padding: 6px 8px; border-radius: 6px; margin-bottom: 8px;">${escapeHtml(item.note)}</div>` : ''}
                                 <div style="font-size: 12px; color: #d6bcfa; background: #120d22; padding: 8px 10px; border-radius: 6px; border: 1px solid #2a1f4e;">
@@ -10563,12 +10349,7 @@
         }
 
         function getValidRouletteAppsForItem(itemId) {
-            const item = (rouletteItemsData || {})[itemId];
-            return Object.values(rouletteAppsData || {}).filter(a => {
-                if (!a || a.itemId !== itemId || !isRouletteApplicantValid(a)) return false;
-                if (item && hasDuplicateWinRestriction(a.uid, item)) return false;
-                return true;
-            });
+            return Object.values(rouletteAppsData || {}).filter(a => a && a.itemId === itemId && isRouletteApplicantValid(a));
         }
 
         async function removeRouletteAppsForMember(uid) {
@@ -10651,9 +10432,7 @@
                 return;
             }
             if (hasDuplicateWinRestriction(currentUser.id, item)) {
-                alert(isElementalGloveName(item.name)
-                    ? "이미 속성 장갑(풍령/암령/염령/수령)에 당첨된 이력이 있어 재신청 및 수령이 불가합니다."
-                    : "이미 해당 아이템에 당첨된 이력이 있어 재신청이 불가합니다.");
+                alert("이미 해당 아이템에 당첨된 이력이 있어 재신청이 불가합니다.");
                 return;
             }
 
@@ -10774,7 +10553,7 @@
                     const isClosed = (stInfo.state === 'closed');
                     const winners = stInfo.winners;
                     const winnerUidsSet = new Set(winners.map(w => w.uid));
-                    const remainingApps = apps.filter(a => !winnerUidsSet.has(a.uid) && !hasDuplicateWinRestriction(a.uid, item));
+                    const remainingApps = apps.filter(a => !winnerUidsSet.has(a.uid));
                     const allowedLabel = normalizeAllowedClasses(item.allowedClasses).join(', ');
                     const safeItemId = escapeAttr(item.id);
 
@@ -11042,7 +10821,7 @@
             const totalQty = Math.max(1, parseInt(item.quantity || 1, 10));
             const remainQty = Math.max(0, totalQty - winners.length);
             const winnerUidsSet = new Set(winners.map(w => w.uid));
-            const remApps = getValidRouletteAppsForItem(itemId).filter(a => !winnerUidsSet.has(a.uid) && !hasDuplicateWinRestriction(a.uid, item));
+            const remApps = getValidRouletteAppsForItem(itemId).filter(a => !winnerUidsSet.has(a.uid));
             if (remApps.length === 0) return;
 
             const targets = remApps.slice(0, remainQty);
@@ -11128,7 +10907,7 @@
                 const totalQty = Math.max(1, parseInt(item.quantity || 1, 10));
                 const remainQty = Math.max(0, totalQty - winners.length);
                 const winnerUidsSet = new Set(winners.map(w => w.uid));
-                const apps = getValidRouletteAppsForItem(item.id).filter(a => !winnerUidsSet.has(a.uid) && !hasDuplicateWinRestriction(a.uid, item));
+                const apps = getValidRouletteAppsForItem(item.id).filter(a => !winnerUidsSet.has(a.uid));
                 if (apps.length === 0 || remainQty <= 0) continue;
 
                 const picked = [...apps].sort(() => Math.random() - 0.5).slice(0, remainQty);
@@ -11270,12 +11049,6 @@
                 alert("이미 이 항목에서 당첨 확정된 혈원입니다.");
                 return;
             }
-            if (hasDuplicateWinRestriction(winnerUid, item)) {
-                alert(isElementalGloveName(item.name)
-                    ? "해당 혈원은 이미 속성 장갑(풍령/암령/염령/수령) 당첨 이력이 있어 중복 당첨·수령이 불가합니다."
-                    : "해당 혈원은 이미 동일 아이템 당첨 이력이 있어 중복 당첨이 불가합니다.");
-                return;
-            }
 
             const totalQty = Math.max(1, parseInt(item.quantity || 1, 10));
             const mem = membersData[winnerUid];
@@ -11345,7 +11118,7 @@
             if (remainQty <= 0) return;
 
             const winnerUidsSet = new Set(winners.map(w => w.uid));
-            const apps = getValidRouletteAppsForItem(itemId).filter(a => !winnerUidsSet.has(a.uid) && !hasDuplicateWinRestriction(a.uid, item));
+            const apps = getValidRouletteAppsForItem(itemId).filter(a => !winnerUidsSet.has(a.uid));
             if (apps.length === 0) {
                 alert("추첨 가능한 잔여 신청자가 없습니다.");
                 return;
@@ -13424,9 +13197,7 @@
                     return;
                 }
                 if (hasDuplicateWinRestriction(currentUser.id, latestItem)) {
-                    alert(isElementalGloveName(latestItem.name)
-                        ? "이미 속성 장갑(풍령/암령/염령/수령)에 당첨된 이력이 있어 재신청 및 수령이 불가합니다."
-                        : "이미 당첨된 이력이 있어 재신청이 불가합니다.");
+                    alert("이미 당첨된 이력이 있어 재신청이 불가합니다.");
                     return;
                 }
                 const needed = Math.max(0, Number(latestItem.score) || 0);
@@ -13493,19 +13264,16 @@
             }
             let removedCnt = 0;
             for (const [appKey, app] of Object.entries(rouletteAppsData || {})) {
-                if (!app) continue;
+                if (!app || !recentWinnerUids.has(app.uid)) continue;
                 const it = rouletteItemsData[app.itemId];
                 if (!it || it.status === 'closed') continue;
-                const isRecentWinner = recentWinnerUids.has(app.uid);
-                const isDupRestricted = hasDuplicateWinRestriction(app.uid, it);
-                if (!isRecentWinner && !isDupRestricted) continue;
                 delete rouletteAppsData[appKey];
                 await remove(ref(db, `settings/rouletteApps/${appKey}`));
                 removedCnt++;
             }
             renderAdminRouletteManage();
             renderMemberRouletteList();
-            alert(`최신 명단으로 갱신되었습니다. (기당첨·중복 당첨자 신청 제외: ${removedCnt}건)`);
+            alert(`최신 명단으로 갱신되었습니다. (중복 당첨자 신청 제외: ${removedCnt}건)`);
         };
 
         window.toggleRouletteWinReceived = async function(winId, isReceived) {
