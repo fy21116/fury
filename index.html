@@ -826,6 +826,54 @@
             opacity: 0.72;
             border-color: #742a2a;
         }
+        .main-subboss-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .main-subboss-tab {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 2px;
+            min-width: 68px;
+            background: #120d22;
+            border: 1px solid rgba(255, 127, 80, 0.55);
+            color: #ffedd5;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .main-subboss-tab-count {
+            font-size: 11px;
+            color: #ff9e7a;
+            font-weight: normal;
+        }
+        .main-subboss-tab.active .main-subboss-tab-count {
+            color: #ffffff;
+            font-weight: bold;
+        }
+        .main-subboss-tab:hover {
+            border-color: #ff9e7a;
+            background: rgba(255, 127, 80, 0.16);
+        }
+        .main-subboss-tab.active {
+            background: linear-gradient(135deg, #e86a3c, #ff7f50);
+            border-color: #ffedd5;
+            color: #ffffff;
+            box-shadow: 0 2px 10px rgba(255, 127, 80, 0.45);
+        }
+        .main-subboss-tab.closed-subboss {
+            opacity: 0.74;
+            border-color: rgba(252, 129, 129, 0.55);
+        }
         .loot-hour-badge {
             display: inline-block;
             padding: 3px 9px;
@@ -2009,6 +2057,46 @@
                             <button class="btn-sm success" onclick="addFixedSchedule()">정규 보스 추가</button>
                         </div>
                         <div id="fixed-schedule-list" style="font-size: 13px; color: #cbd5e0; margin-top: 10px;">정규 보스 목록을 불러오는 중입니다...</div>
+                    </div>
+
+                    <div class="panel-box" style="border: 1.5px solid #ff7f50;">
+                        <div style="font-weight: bold; color: #ff9e7a; margin-bottom: 6px;">⚔️ 메인보탐 연계 추가 보스 관리 (트리아논 및 추후 추가 보스 버튼화)</div>
+                        <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 12px; line-height: 1.55;">
+- 메인보탐 카드 안에 오만의 탑 층 탭처럼 보스 선택 버튼을 표시합니다.<br>
+- 유동 점수를 설정하면 해당 보스 점수 계산 시 최우선 적용되며, 메인보탐 미종료 상태에서도 메인보탐과 엮인 연계 보스는 독립 슬롯으로 중복 신청이 허용됩니다.
+                        </p>
+                        <div class="admin-form">
+                            <select id="main-subboss-day" class="admin-input">
+                                <option value="ALL">매일</option>
+                                <option value="0">일요일</option>
+                                <option value="1">월요일</option>
+                                <option value="2">화요일</option>
+                                <option value="3">수요일</option>
+                                <option value="4">목요일</option>
+                                <option value="5">금요일</option>
+                                <option value="6">토요일</option>
+                            </select>
+                            <select id="main-subboss-hour" class="admin-input">
+                                <option value="ALL">전체 메인보탐 시간</option>
+                                <option value="3">03시</option>
+                                <option value="9">09시</option>
+                                <option value="15">15시</option>
+                                <option value="21">21시</option>
+                                <option value="0">00시</option><option value="1">01시</option><option value="2">02시</option><option value="4">04시</option>
+                                <option value="5">05시</option><option value="6">06시</option><option value="7">07시</option><option value="8">08시</option>
+                                <option value="10">10시</option><option value="11">11시</option><option value="12">12시</option><option value="13">13시</option>
+                                <option value="14">14시</option><option value="16">16시</option><option value="17">17시</option><option value="18">18시</option>
+                                <option value="19">19시</option><option value="20">20시</option><option value="22">22시</option><option value="23">23시</option>
+                            </select>
+                            <input type="text" id="main-subboss-name" class="admin-input" placeholder="추가 보스명 (예: 트리아논)" style="flex: 1; min-width: 150px;">
+                            <input type="number" id="main-subboss-score" class="admin-input" placeholder="유동 점수" value="3" min="-50" max="100" style="width: 85px;" title="유동 점수 (점수 계산 시 최우선 적용)"> <span style="font-size:12px; color:#ff9e7a; font-weight:bold;">점(유동)</span>
+                            <label class="chk-label" style="min-height: 36px; padding: 4px 10px; border-color: #ff7f50;">
+                                <input type="checkbox" id="main-subboss-allow-dup" checked>
+                                <span style="color:#ffedd5; font-size:12px;">메인보탐 엮임 중복신청 허용</span>
+                            </label>
+                            <button class="btn-sm" style="background:#e86a3c;" onclick="addMainSubBoss()">연계 보스 추가</button>
+                        </div>
+                        <div id="main-subboss-list" style="font-size: 13px; color: #cbd5e0; margin-top: 10px;">메인보탐 연계 보스 목록을 불러오는 중입니다...</div>
                     </div>
 
                     <div class="panel-<div class="sub-box">
@@ -3530,6 +3618,8 @@
         };
         let omanConfig = JSON.parse(JSON.stringify(DEFAULT_OMAN_CONFIG));
         let selectedOmanFloorByCard = {};
+        let mainSubBossesConfig = {};
+        let selectedMainSubBossByCard = {};
         let lastDashboardRenderHash = "";
 
         const DEFAULT_BOSS_SCORES = {
@@ -3848,6 +3938,14 @@
                     await set(ref(db, 'settings/omanConfig'), omanConfig);
                 }
                 renderOmanAdminPanel();
+                populateRetroSlotOptions();
+                renderTimetable();
+                updateDashboard(true);
+            });
+
+            onValue(ref(db, 'settings/mainSubBosses'), (snap) => {
+                mainSubBossesConfig = (snap.exists() && snap.val() && typeof snap.val() === 'object') ? snap.val() : {};
+                renderMainSubBossAdminList();
                 populateRetroSlotOptions();
                 renderTimetable();
                 updateDashboard(true);
@@ -5120,6 +5218,12 @@
 
                 const targetEpoch = createKSTEpoch(y, m, d, item.efHour, item.efMin, 0);
 
+                const matchedSubBosses = getMatchingMainSubBosses(dow, item.efHour, item.fullTitle).map(sb => ({
+                    ...sb,
+                    slotKey: `${slotKey}_subboss_${sb.id}`,
+                    fullName: `${item.hh}:${item.mm} ${sb.name}`
+                }));
+
                 list.push({
                     isCustom: false,
                     fixedKey: item.efKey,
@@ -5132,7 +5236,8 @@
                     legacySlotKey: legacySlotKey,
                     name: `${item.hh}:${item.mm} ${item.fullTitle}`,
                     openBeforeMin: item.openBeforeMin,
-                    extraScore: Number(item.ef.extraScore ?? 0)
+                    extraScore: Number(item.ef.extraScore ?? 0),
+                    linkedMainSubBosses: matchedSubBosses
                 });
             });
 
@@ -5551,9 +5656,17 @@
                     return p && !p.optOutLocked && p.status === '참여 중';
                 });
             }
+            const monthObj = attendanceByMonth[sched.monthKey] || {};
             const slotObj = getSlotDataObj(sched);
             const p = (slotObj.participants || {})[uid];
-            return Boolean(p && !p.optOutLocked && p.status === '참여 중');
+            if (p && !p.optOutLocked && p.status === '참여 중') return true;
+            if (sched && Array.isArray(sched.linkedMainSubBosses) && sched.linkedMainSubBosses.length > 0) {
+                return sched.linkedMainSubBosses.some(sb => {
+                    const sp = ((monthObj[sb.slotKey] || {}).participants || {})[uid];
+                    return sp && !sp.optOutLocked && sp.status === '참여 중';
+                });
+            }
+            return false;
         }
 
         function isUserCompletedInSlot(sched, uid) {
@@ -5565,9 +5678,17 @@
                     return p && !p.optOutLocked && p.status && p.status.includes('참여 완료');
                 });
             }
+            const monthObj = attendanceByMonth[sched.monthKey] || {};
             const slotObj = getSlotDataObj(sched);
             const p = (slotObj.participants || {})[uid];
-            return Boolean(p && !p.optOutLocked && p.status && p.status.includes('참여 완료'));
+            if (p && !p.optOutLocked && p.status && p.status.includes('참여 완료')) return true;
+            if (sched && Array.isArray(sched.linkedMainSubBosses) && sched.linkedMainSubBosses.length > 0) {
+                return sched.linkedMainSubBosses.some(sb => {
+                    const sp = ((monthObj[sb.slotKey] || {}).participants || {})[uid];
+                    return sp && !sp.optOutLocked && sp.status && sp.status.includes('참여 완료');
+                });
+            }
+            return false;
         }
 
         function getAllSortedCandidatesForNow(now) {
@@ -5967,6 +6088,74 @@
                 cardStateClass = "main-card";
             }
 
+            let mainSubBossTabsHtml = '';
+            if (!sched.isOman && Array.isArray(sched.linkedMainSubBosses) && sched.linkedMainSubBosses.length > 0) {
+                const monthObj = attendanceByMonth[sched.monthKey] || {};
+                const subList = sched.linkedMainSubBosses;
+                let chosenSubId = selectedMainSubBossByCard[sched.slotKey] || 'MAIN';
+                if (!selectedMainSubBossByCard[sched.slotKey] && currentUser) {
+                    const activeSub = subList.find(sb => {
+                        const sp = (((monthObj[sb.slotKey] || {}).participants) || {})[currentUser.id];
+                        return sp && !sp.optOutLocked && sp.status === '참여 중';
+                    });
+                    if (activeSub) chosenSubId = activeSub.id;
+                }
+                const encCardKey = escapeAttr(sched.slotKey);
+                const mainParts = (getSlotDataObj(sched).participants) || {};
+                const mainCnt = Object.entries(mainParts).filter(([uid, p]) => {
+                    if (uid === 'admin_account' || !p || p.name === 'admin' || p.optOutLocked) return false;
+                    const m = membersData[uid];
+                    return !m || m.approved !== false;
+                }).length;
+                const mainClosed = isSlotCompletedState(sched, now);
+                const isMainAct = chosenSubId === 'MAIN';
+
+                let tabsInner = `<button type="button" class="main-subboss-tab ${isMainAct ? 'active' : ''} ${mainClosed ? 'closed-subboss' : ''}" onclick="selectMainSubBossTab('${encCardKey}', 'MAIN')"><span>메인보탐</span><span class="main-subboss-tab-count">(${mainCnt}명)${mainClosed ? '·마감' : ''}</span></button>`;
+
+                subList.forEach(sb => {
+                    const sbSlotObj = monthObj[sb.slotKey] || {};
+                    const sbParts = sbSlotObj.participants || {};
+                    const cnt = Object.entries(sbParts).filter(([uid, p]) => {
+                        if (uid === 'admin_account' || !p || p.name === 'admin' || p.optOutLocked) return false;
+                        const m = membersData[uid];
+                        return !m || m.approved !== false;
+                    }).length;
+                    const subSchedObj = {
+                        isCustom: false,
+                        time: sched.time,
+                        monthKey: sched.monthKey,
+                        slotKey: sb.slotKey,
+                        name: sb.fullName,
+                        openBeforeMin: sched.openBeforeMin
+                    };
+                    const sbClosed = isSlotCompletedState(subSchedObj, now);
+                    const isAct = sb.id === chosenSubId;
+                    tabsInner += `<button type="button" class="main-subboss-tab ${isAct ? 'active' : ''} ${sbClosed ? 'closed-subboss' : ''}" onclick="selectMainSubBossTab('${encCardKey}', '${escapeAttr(sb.id)}')"><span>${escapeHtml(sb.name)}</span><span class="main-subboss-tab-count">(${cnt}명 · ${Number(sb.score ?? 3)}점)${sbClosed ? '·마감' : ''}</span></button>`;
+                });
+
+                mainSubBossTabsHtml = `<div class="main-subboss-tabs">${tabsInner}</div>`;
+
+                if (chosenSubId !== 'MAIN') {
+                    const pickedSb = subList.find(sb => sb.id === chosenSubId);
+                    if (pickedSb) {
+                        selectedMainSubBossByCard[sched.slotKey] = pickedSb.id;
+                        activeSched = {
+                            ...sched,
+                            slotKey: pickedSb.slotKey,
+                            name: pickedSb.fullName,
+                            pureTitle: pickedSb.name,
+                            customScore: Number(pickedSb.score ?? 3),
+                            extraScore: 0,
+                            isMainSubBoss: true,
+                            subBossId: pickedSb.id,
+                            allowLinkedDuplicate: pickedSb.allowLinkedDuplicate !== false
+                        };
+                    }
+                } else {
+                    selectedMainSubBossByCard[sched.slotKey] = 'MAIN';
+                }
+            }
+
             const encMonth = escapeAttr(activeSched.monthKey);
             const encSlot = escapeAttr(activeSched.slotKey);
             const encName = escapeAttr(activeSched.name);
@@ -6164,6 +6353,7 @@
                             <div class="boss-badge-row">${cardTypeLabel}<span class="${badgeClass}">${badgeText}</span></div>
                             <div class="boss-time-text">${escapeHtml(bannerTitleText)}</div>
                             ${omanFloorTabsHtml}
+                            ${mainSubBossTabsHtml}
                             <div style="color: #cbd5e0; font-size: 13px; margin-top: 6px; line-height: 1.55;">
                                 <div>👥 보스타임 <b>${openBeforeMin}분 전</b> 오픈 ~ 완료(과반수/마감) 전까지 참여 가능</div>
                                 <div style="margin-top: 2px; white-space: nowrap;">⭐ 배점: <b style="color:#b794f4;">${assignedScore}점</b></div>
@@ -6514,6 +6704,63 @@
             }
         }
 
+        function getMatchingMainSubBosses(dow, hour, titleStr) {
+            const isMainBoss = String(titleStr || '').includes('메인타임');
+            if (!isMainBoss) return [];
+            const list = [];
+            Object.entries(mainSubBossesConfig || {}).forEach(([sbKey, sb]) => {
+                if (!sb || typeof sb !== 'object') return;
+                const sbDay = String(sb.day ?? 'ALL');
+                if (sbDay !== 'ALL' && parseInt(sbDay, 10) !== dow) return;
+                const sbHour = String(sb.hour ?? 'ALL');
+                if (sbHour !== 'ALL' && parseInt(sbHour, 10) !== hour) return;
+                const sbName = String(sb.name || '').trim();
+                if (!sbName) return;
+                list.push({
+                    id: sbKey,
+                    day: sbDay,
+                    hour: sbHour,
+                    name: sbName,
+                    score: Number(sb.score ?? 3),
+                    allowLinkedDuplicate: sb.allowLinkedDuplicate !== false
+                });
+            });
+            return list;
+        }
+
+        function getLinkedSubBossScoreBySlotKey(slotKey) {
+            if (!slotKey || !slotKey.includes('_subboss_')) return null;
+            const after = slotKey.split('_subboss_')[1] || '';
+            const sbKey = after.split('_fl_')[0];
+            const sb = (mainSubBossesConfig || {})[sbKey];
+            if (!sb) return null;
+            return Number(sb.score ?? 3);
+        }
+
+        function isLinkedSubBossSlotKey(slotKey) {
+            if (!slotKey || !slotKey.includes('_subboss_')) return false;
+            const after = slotKey.split('_subboss_')[1] || '';
+            const sbKey = after.split('_fl_')[0];
+            const sb = (mainSubBossesConfig || {})[sbKey];
+            return Boolean(sb && sb.allowLinkedDuplicate !== false);
+        }
+
+        function areSlotsLinkedMainAndSubBoss(slotA, slotB) {
+            if (!slotA || !slotB || slotA === slotB) return false;
+            const prefixA = String(slotA).split('_subboss_')[0];
+            const prefixB = String(slotB).split('_subboss_')[0];
+            const aIsSub = String(slotA).includes('_subboss_') && isLinkedSubBossSlotKey(slotA);
+            const bIsSub = String(slotB).includes('_subboss_') && isLinkedSubBossSlotKey(slotB);
+            if (!aIsSub && !bIsSub) return false;
+            if (aIsSub && !bIsSub) {
+                return prefixA === String(slotB) || String(slotB).startsWith(prefixA + '_');
+            }
+            if (bIsSub && !aIsSub) {
+                return prefixB === String(slotA) || String(slotA).startsWith(prefixB + '_');
+            }
+            return prefixA === prefixB;
+        }
+
         function getOmanFloorScoreFromSlotKey(slotKey) {
             if (!slotKey || !slotKey.includes('_oman_')) return null;
             const flId = slotKey.split('_oman_')[1];
@@ -6523,6 +6770,8 @@
         }
 
         function resolveSlotScore(slotKey, bossTitle) {
+            const linkedScore = getLinkedSubBossScoreBySlotKey(slotKey);
+            if (linkedScore !== null) return linkedScore;
             let score = getOmanFloorScoreFromSlotKey(slotKey);
             if (score !== null) return score;
             score = getCustomScheduleScore(slotKey);
@@ -6833,11 +7082,13 @@
                             }
                         }
                     } else if (!isSlotCompletedState(cand, now)) {
-                        const sObj = getSlotDataObj(cand);
-                        const myP = (sObj.participants || {})[currentUser.id];
-                        if (myP && !myP.optOutLocked && myP.status === '참여 중') {
-                            alert(`이전 보스(${cand.name})가 아직 마감되지 않았으며 참여 종료가 누르지 않은 상태입니다. 필요 시 이전 보스의 참여 종료 버튼을 눌러 주세요.`);
-                            break;
+                        if (!areSlotsLinkedMainAndSubBoss(slotKey, cand.slotKey)) {
+                            const sObj = getSlotDataObj(cand);
+                            const myP = (sObj.participants || {})[currentUser.id];
+                            if (myP && !myP.optOutLocked && myP.status === '참여 중') {
+                                alert(`이전 보스(${cand.name})가 아직 마감되지 않았으며 참여 종료가 누르지 않은 상태입니다. 필요 시 이전 보스의 참여 종료 버튼을 눌러 주세요.`);
+                                break;
+                            }
                         }
                     }
                 }
@@ -7465,6 +7716,132 @@
             await set(ref(db, 'settings/fixedSchedulesInitialized'), true);
             await remove(ref(db, `settings/fixedSchedules/${key}`));
         };
+
+        window.selectMainSubBossTab = function(cardSlotKey, subBossId) {
+            selectedMainSubBossByCard[cardSlotKey] = subBossId;
+            updateDashboard(true);
+        };
+
+        window.addMainSubBoss = async function() {
+            if (!isOperator(currentUser)) return;
+            const day = document.getElementById('main-subboss-day')?.value || 'ALL';
+            const hour = document.getElementById('main-subboss-hour')?.value || 'ALL';
+            const name = document.getElementById('main-subboss-name')?.value.trim() || '';
+            const score = parseInt(document.getElementById('main-subboss-score')?.value ?? '3', 10);
+            const allowLinkedDuplicate = Boolean(document.getElementById('main-subboss-allow-dup')?.checked);
+
+            if (!name || isNaN(score)) {
+                alert("추가 보스명과 유동 점수를 올바르게 입력해 주세요.");
+                return;
+            }
+
+            const key = `subboss_${getSyncedEpochMs()}`;
+            const obj = { day, hour, name, score, allowLinkedDuplicate };
+            mainSubBossesConfig[key] = obj;
+            await set(ref(db, `settings/mainSubBosses/${key}`), obj);
+            const nameInp = document.getElementById('main-subboss-name');
+            if (nameInp) nameInp.value = '';
+            renderMainSubBossAdminList();
+            populateRetroSlotOptions();
+            renderTimetable();
+            updateDashboard(true);
+            alert(`[${name}] 메인보탐 연계 보스(${score}점)가 추가되었습니다.`);
+        };
+
+        window.saveMainSubBossEdit = async function(key) {
+            if (!isOperator(currentUser)) return;
+            const dayEl = document.getElementById(`edit-subboss-day-${key}`);
+            const hourEl = document.getElementById(`edit-subboss-hour-${key}`);
+            const nameEl = document.getElementById(`edit-subboss-name-${key}`);
+            const scoreEl = document.getElementById(`edit-subboss-score-${key}`);
+            const dupEl = document.getElementById(`edit-subboss-dup-${key}`);
+            if (!dayEl || !hourEl || !nameEl || !scoreEl) return;
+
+            const updated = {
+                day: dayEl.value,
+                hour: hourEl.value,
+                name: nameEl.value.trim(),
+                score: parseInt(scoreEl.value ?? '3', 10),
+                allowLinkedDuplicate: dupEl ? Boolean(dupEl.checked) : true
+            };
+            if (!updated.name || isNaN(updated.score)) {
+                alert("보스명과 유동 점수를 올바르게 입력해 주세요.");
+                return;
+            }
+
+            mainSubBossesConfig[key] = updated;
+            await set(ref(db, `settings/mainSubBosses/${key}`), updated);
+            renderMainSubBossAdminList();
+            populateRetroSlotOptions();
+            renderTimetable();
+            updateDashboard(true);
+            alert(`[${updated.name}] 설정(${updated.score}점)이 저장되었습니다.`);
+        };
+
+        window.deleteMainSubBoss = async function(key) {
+            if (!isOperator(currentUser)) return;
+            if (!confirm("해당 메인보탐 연계 보스를 삭제하시겠습니까?")) return;
+            delete mainSubBossesConfig[key];
+            await remove(ref(db, `settings/mainSubBosses/${key}`));
+            renderMainSubBossAdminList();
+            populateRetroSlotOptions();
+            renderTimetable();
+            updateDashboard(true);
+        };
+
+        function renderMainSubBossAdminList() {
+            const container = document.getElementById('main-subboss-list');
+            if (!container) return;
+            const entries = Object.entries(mainSubBossesConfig || {}).filter(([, v]) => Boolean(v && v.name));
+            if (entries.length === 0) {
+                container.innerHTML = "<div style='color:#a0aec0; font-size:12px;'>등록된 메인보탐 연계 추가 보스가 없습니다. (예: 트리아논 추가 가능)</div>";
+                return;
+            }
+            const hourOptionsHtml = (curH) => {
+                const opts = [['ALL', '전체 메인보탐 시간'], ['3', '03시'], ['9', '09시'], ['15', '15시'], ['21', '21시']];
+                for (let h = 0; h < 24; h++) {
+                    if ([3, 9, 15, 21].includes(h)) continue;
+                    opts.push([String(h), `${String(h).padStart(2, '0')}시`]);
+                }
+                return opts.map(([val, lbl]) => `<option value="${val}" ${String(curH) === val ? 'selected' : ''}>${lbl}</option>`).join('');
+            };
+
+            let html = "<b>[등록된 메인보탐 연계 보스 목록 — 유동 점수 즉시 반영]</b><div style='margin-top:8px; display:flex; flex-direction:column; gap:6px;'>";
+            entries.forEach(([key, val]) => {
+                const safeKey = escapeAttr(key);
+                const curDay = String(val.day ?? 'ALL');
+                const curHour = String(val.hour ?? 'ALL');
+                const curScore = Number(val.score ?? 3);
+                const curDup = val.allowLinkedDuplicate !== false;
+                html += `
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; background:#120d22; padding:8px 10px; border-radius:6px; border:1px solid rgba(255,127,80,0.45);">
+                        <select id="edit-subboss-day-${safeKey}" class="admin-input" style="padding:5px; min-height:34px; font-size:12px;">
+                            <option value="ALL" ${curDay==='ALL'?'selected':''}>매일</option>
+                            <option value="0" ${curDay==='0'?'selected':''}>일요일</option>
+                            <option value="1" ${curDay==='1'?'selected':''}>월요일</option>
+                            <option value="2" ${curDay==='2'?'selected':''}>화요일</option>
+                            <option value="3" ${curDay==='3'?'selected':''}>수요일</option>
+                            <option value="4" ${curDay==='4'?'selected':''}>목요일</option>
+                            <option value="5" ${curDay==='5'?'selected':''}>금요일</option>
+                            <option value="6" ${curDay==='6'?'selected':''}>토요일</option>
+                        </select>
+                        <select id="edit-subboss-hour-${safeKey}" class="admin-input" style="padding:5px; min-height:34px; font-size:12px;">
+                            ${hourOptionsHtml(curHour)}
+                        </select>
+                        <input type="text" id="edit-subboss-name-${safeKey}" class="admin-input" value="${escapeAttr(val.name || '')}" style="flex:1; min-width:130px; padding:5px; min-height:34px; font-size:12px;">
+                        <input type="number" id="edit-subboss-score-${safeKey}" class="admin-input" value="${curScore}" min="-50" max="100" style="width:68px; padding:5px; min-height:34px; font-size:12px;" title="유동 점수"><span style="font-size:12px; color:#ff9e7a; font-weight:bold;">점</span>
+                        <label class="chk-label" style="min-height:30px; padding:2px 8px; font-size:11.5px;">
+                            <input type="checkbox" id="edit-subboss-dup-${safeKey}" ${curDup ? 'checked' : ''}>
+                            <span>중복신청</span>
+                        </label>
+                        <button class="btn-sm secondary" style="padding:4px 10px; font-size:12px; min-height:32px;" onclick="saveMainSubBossEdit('${safeKey}')">저장</button>
+                        <button class="btn-sm danger" style="padding:4px 10px; font-size:12px; min-height:32px;" onclick="deleteMainSubBoss('${safeKey}')">삭제</button>
+                    </div>
+                `;
+            });
+            html += "</div>";
+            container.innerHTML = html;
+        }
 
         function renderFixedScheduleList() {
             const container = document.getElementById('fixed-schedule-list');
@@ -8121,8 +8498,11 @@
                         if (!roundMap[uid]) {
                             roundMap[uid] = { uid, name: m.name, class: m.class || '기사', w1Score: 0, w2Score: 0, roundTotal: 0 };
                         }
-                        let sc = Number(pInfo.score);
-                        if (isNaN(sc)) sc = resolveSlotScore(slotKey, bossTitle);
+                        let sc = getLinkedSubBossScoreBySlotKey(slotKey);
+                        if (sc === null) {
+                            sc = Number(pInfo.score);
+                            if (isNaN(sc)) sc = resolveSlotScore(slotKey, bossTitle);
+                        }
                         if (isW1) roundMap[uid].w1Score += sc;
                         if (isW2) roundMap[uid].w2Score += sc;
                         roundMap[uid].roundTotal += sc;
@@ -8186,8 +8566,11 @@
                         if (!map[uid]) {
                             map[uid] = { uid, name: m.name, class: m.class || '기사', monthlyTotal: 0, lifetimeTotal: 0, rouletteDeducted: 0, remainingScore: 0 };
                         }
-                        let sc = Number(pInfo.score);
-                        if (isNaN(sc)) sc = resolveSlotScore(slotKey, bossTitle);
+                        let sc = getLinkedSubBossScoreBySlotKey(slotKey);
+                        if (sc === null) {
+                            sc = Number(pInfo.score);
+                            if (isNaN(sc)) sc = resolveSlotScore(slotKey, bossTitle);
+                        }
                         map[uid].lifetimeTotal += sc;
                         if (datePart.startsWith(curMonthKey)) {
                             map[uid].monthlyTotal += sc;
@@ -8297,9 +8680,12 @@
                     const bossTitle = slotObj.name || slotKey;
                     const isCanceled = Boolean(myPart.optOutLocked || (myPart.status && myPart.status.includes('취소')));
 
-                    let sc = Number(myPart.score);
-                    if (isNaN(sc)) {
-                        sc = resolveSlotScore(slotKey, bossTitle);
+                    let sc = getLinkedSubBossScoreBySlotKey(slotKey);
+                    if (sc === null) {
+                        sc = Number(myPart.score);
+                        if (isNaN(sc)) {
+                            sc = resolveSlotScore(slotKey, bossTitle);
+                        }
                     }
                     if (isCanceled) sc = 0;
 
@@ -8563,8 +8949,11 @@
                                 bonusList: [], dailyTotal: 0, w1Score: 0, w2Score: 0, roundTotal: 0, slotsRecord: {}
                             };
                         }
-                        let sc = Number(pInfo.score);
-                        if (isNaN(sc)) sc = resolveSlotScore(slotKey, bossTitle);
+                        let sc = getLinkedSubBossScoreBySlotKey(slotKey);
+                        if (sc === null) {
+                            sc = Number(pInfo.score);
+                            if (isNaN(sc)) sc = resolveSlotScore(slotKey, bossTitle);
+                        }
                         userStats[uid].slotsRecord[slotKey] = { score: sc, time: pInfo.startTime || 'O', title: bossTitle };
                         if (isW1) userStats[uid].w1Score += sc;
                         if (isW2) userStats[uid].w2Score += sc;
@@ -11301,6 +11690,11 @@
                     sKey = defaultSharedSlotKey;
                 }
                 daySlotsMap[sKey] = `${item.hh}:${item.mm} ${item.fullTitle}`;
+                const subBosses = getMatchingMainSubBosses(dow, parseInt(item.hh, 10), item.fullTitle);
+                subBosses.forEach(sb => {
+                    const sbSlotKey = `${sKey}_subboss_${sb.id}`;
+                    daySlotsMap[sbSlotKey] = `${item.hh}:${item.mm} ${sb.name} (${Number(sb.score ?? 3)}점)`;
+                });
             });
 
             if (omanConfig && omanConfig.enabled !== false) {
