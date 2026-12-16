@@ -10641,6 +10641,9 @@
                         </div>
                     `;
                 }).join('');
+                items.forEach(it => {
+                    if (it && it.id) filterManualWinnerSelect(it.id);
+                });
             }
 
             // 혈원 당첨 이력: 가장 최근 추첨일(YYYY-MM-DD) 1일치 결과만 노출
@@ -11046,6 +11049,13 @@
                             </div>
                             ${winnersBannerHtml}
                             ${winnerControlHtml}
+                            ${!isClosed ? `
+                            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; padding-top:8px; border-top:1px dashed #2a1f4e;">
+                                <span style="font-size:11.5px; color:#fbd38d; font-weight:bold;">✍️ 수기 당첨 지정:</span>
+                                <input type="text" id="rl-manual-search-${safeItemId}" class="admin-input" placeholder="혈원 검색..." oninput="filterManualWinnerSelect('${safeItemId}')" style="width:115px; padding:4px 7px; font-size:11.5px; min-height:30px;">
+                                <select id="rl-manual-sel-${safeItemId}" class="admin-input" style="padding:4px 8px; font-size:11.5px; min-height:30px; max-width:190px;"></select>
+                                <button type="button" class="btn-sm" style="padding:4px 10px; font-size:11.5px; min-height:30px; background:#b7791f; color:#fff;" onclick="confirmManualRouletteWinner('${safeItemId}')">수기 당첨 추가</button>
+                            </div>` : ''}
                         </div>
                     `;
                 }).join('');
@@ -11498,6 +11508,109 @@
             renderAdminRouletteManage();
             renderMemberRouletteList();
             renderAdminMemberScoresTab();
+            } finally {
+                pendingRouletteActions.delete(lockKey);
+            }
+        };
+
+        window.filterManualWinnerSelect = function(itemId) {
+            const sel = document.getElementById(`rl-manual-sel-${itemId}`);
+            if (!sel) return;
+            const searchInp = document.getElementById(`rl-manual-search-${itemId}`);
+            const q = normalizeNickname(searchInp ? searchInp.value : '');
+            const prevVal = sel.value;
+
+            const approvedMembers = Object.entries(membersData || {})
+                .filter(([uid, m]) => m && m.approved !== false && m.name !== 'admin' && uid !== 'admin_account')
+                .map(([uid, m]) => ({
+                    uid,
+                    name: m.name,
+                    class: m.class || '기사'
+                }))
+                .filter(m => !q || normalizeNickname(m.name).includes(q) || normalizeNickname(m.class).includes(q))
+                .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+
+            if (approvedMembers.length === 0) {
+                sel.innerHTML = `<option value="">-- 대상 혈원 없음 --</option>`;
+                return;
+            }
+            sel.innerHTML = approvedMembers.map(m =>
+                `<option value="${escapeAttr(m.uid)}">${escapeHtml(m.name)} [${escapeHtml(m.class)}]</option>`
+            ).join('');
+            if (prevVal && approvedMembers.some(m => m.uid === prevVal)) {
+                sel.value = prevVal;
+            }
+        };
+
+        window.confirmManualRouletteWinner = async function(itemId) {
+            if (!isOperator(currentUser)) return;
+            const lockKey = `manualConfirm::${itemId}`;
+            if (pendingRouletteActions.has(lockKey)) return;
+            pendingRouletteActions.add(lockKey);
+            try {
+                const item = rouletteItemsData[itemId];
+                if (!item || item.status === 'closed') return;
+                const sel = document.getElementById(`rl-manual-sel-${itemId}`);
+                const winnerUid = sel ? sel.value : '';
+                if (!winnerUid) {
+                    alert("수기로 추가할 당첨자 혈원을 선택해 주세요.");
+                    return;
+                }
+
+                const winners = normalizeWinnersList(item);
+                const totalQty = Math.max(1, parseInt(item.quantity || 1, 10));
+                const mem = membersData[winnerUid];
+                const winnerName = mem ? mem.name : winnerUid;
+                const winnerClass = mem ? (mem.class || '기사') : '기사';
+                const deductScore = Number(item.score) || 0;
+
+                if (!confirm(`[${item.name}] 수기 당첨자로 [${winnerName}]님을 추가하시겠습니까?
+
+• 중복 당첨 제한과 무관하게 수기 추가됩니다.
+• 당첨자 총점에서 ${deductScore}점이 차감됩니다.
+• 확정 후 진행: ${winners.length + 1} / ${totalQty}명`)) return;
+
+                const kp = getKSTParts();
+                const wonAtStr = `${kp.year}-${String(kp.month).padStart(2,'0')}-${String(kp.day).padStart(2,'0')} ${String(kp.hour).padStart(2,'0')}:${String(kp.minute).padStart(2,'0')}`;
+                const winId = 'win_' + kp.epochMs + '_' + Math.random().toString(36).slice(2, 6);
+                const prices = getRouletteItemFixedPrices(item);
+
+                const winObj = {
+                    id: winId,
+                    itemId,
+                    itemName: item.name,
+                    normItemName: normalizeNickname(item.name),
+                    category: item.category || '기타',
+                    uid: winnerUid,
+                    userName: winnerName,
+                    userClass: winnerClass,
+                    scoreDeducted: deductScore,
+                    cashPrice: prices.cashPrice,
+                    adenaPrice: prices.adenaPrice,
+                    adenaRate: prices.adenaRate,
+                    received: false,
+                    wonAt: wonAtStr,
+                    wonAtTs: kp.epochMs,
+                    unrestricted: true,
+                    manualEntry: true
+                };
+
+                const nextWinners = [...winners, { uid: winnerUid, name: winnerName, winId, manual: true }];
+                item.winners = nextWinners;
+                item.winnerUid = nextWinners[0].uid;
+                item.winnerName = nextWinners.map(w => w.name).join(', ');
+                if (nextWinners.length >= totalQty) {
+                    item.status = 'closed';
+                }
+                rouletteWinHistoryData[winId] = winObj;
+
+                await set(ref(db, `settings/rouletteItems/${itemId}`), item);
+                await set(ref(db, `settings/rouletteWinHistory/${winId}`), winObj);
+
+                alert(`🏆 [${winnerName}]님이 [${item.name}] 수기 당첨자로 추가되었습니다. (-${deductScore}점 차감 · ${nextWinners.length}/${totalQty}명)`);
+                renderAdminRouletteManage();
+                renderMemberRouletteList();
+                renderAdminMemberScoresTab();
             } finally {
                 pendingRouletteActions.delete(lockKey);
             }
