@@ -2062,7 +2062,7 @@
                     <div class="panel-box" style="border: 1.5px solid #ff7f50;">
                         <div style="font-weight: bold; color: #ff9e7a; margin-bottom: 6px;">⚔️ 메인보탐 연계 추가 보스 관리 (트리아논 및 추후 추가 보스 버튼화)</div>
                         <p style="font-size: 12px; color: #a0aec0; margin-top: 0; margin-bottom: 12px; line-height: 1.55;">
-- 메인보탐 카드 안에 오만의 탑 층 탭처럼 보스 선택 버튼을 표시합니다.<br>
+- 메인보탐(메인타임 지정 또는 메인보탐 시간대/일정) 카드 안에 오만의 탑 층 탭처럼 보스 선택 버튼을 표시합니다.<br>
 - 유동 점수를 설정하면 해당 보스 점수 계산 시 최우선 적용되며, 메인보탐 미종료 상태에서도 메인보탐과 엮인 연계 보스는 독립 슬롯으로 중복 신청이 허용됩니다.
                         </p>
                         <div class="admin-form">
@@ -5218,12 +5218,6 @@
 
                 const targetEpoch = createKSTEpoch(y, m, d, item.efHour, item.efMin, 0);
 
-                const matchedSubBosses = getMatchingMainSubBosses(dow, item.efHour, item.fullTitle).map(sb => ({
-                    ...sb,
-                    slotKey: `${slotKey}_subboss_${sb.id}`,
-                    fullName: `${item.hh}:${item.mm} ${sb.name}`
-                }));
-
                 list.push({
                     isCustom: false,
                     fixedKey: item.efKey,
@@ -5237,7 +5231,11 @@
                     name: `${item.hh}:${item.mm} ${item.fullTitle}`,
                     openBeforeMin: item.openBeforeMin,
                     extraScore: Number(item.ef.extraScore ?? 0),
-                    linkedMainSubBosses: matchedSubBosses
+                    linkedMainSubBosses: getMatchingMainSubBosses(dow, item.efHour, item.fullTitle, item.efMin).map(sb => ({
+                        ...sb,
+                        slotKey: `${slotKey}_subboss_${sb.id}`,
+                        fullName: `${item.hh}:${item.mm} ${sb.name}`
+                    }))
                 });
             });
 
@@ -6051,55 +6049,11 @@
                 };
             }
 
-            const slotObj = getSlotDataObj(activeSched);
-            const participants = slotObj.participants || {};
-            const pList = getValidParticipantsList(activeSched);
-            pList.sort((a, b) => {
-                const tsA = Number(a.timestamp) || Number.MAX_SAFE_INTEGER;
-                const tsB = Number(b.timestamp) || Number.MAX_SAFE_INTEGER;
-                return tsA - tsB;
-            });
-
-            const isSlotClosed = sched.isOman
-                ? isOmanFloorClosed(activeSched.monthKey, activeSched.slotKey)
-                : isSlotCompletedState(activeSched, now);
-            const isAdminReopened = Boolean(slotObj.reopenedManual || slotObj.reopenedByAdmin);
-            const nextSlotOpened = isNextSlotOpenedForUser(activeSched, now);
-
-            const openBeforeMin = Number(activeSched.openBeforeMin ?? 30);
-            const diffMinutes = (now.getTime() - activeSched.time.getTime()) / (1000 * 60);
-            const assignedScore = (activeSched.customScore !== undefined ? Number(activeSched.customScore) : getScoreForBossName(activeSched.name)) + Number(activeSched.extraScore || 0);
-            const myRecord = currentUser ? participants[currentUser.id] : null;
-            const isOptOutLocked = Boolean(myRecord && myRecord.optOutLocked);
-
-            let badgeText = "오픈 대기";
-            let badgeClass = "badge-status waiting";
-            let statusDesc = "";
-            let statusColor = "#ecc94b";
-            let buttonsHtml = "";
-            let cardStateClass = "ongoing-card";
-            if (activeSched.isCustom) {
-                cardStateClass = "custom-card";
-            } else if (sched.isOman || activeSched.name.includes("오만의 탑") || activeSched.name.includes("오만")) {
-                cardStateClass = "oman-card";
-            } else if (activeSched.name.includes("공성전")) {
-                cardStateClass = "siege-card";
-            } else if (activeSched.name.includes("메인타임")) {
-                cardStateClass = "main-card";
-            }
-
             let mainSubBossTabsHtml = '';
             if (!sched.isOman && Array.isArray(sched.linkedMainSubBosses) && sched.linkedMainSubBosses.length > 0) {
                 const monthObj = attendanceByMonth[sched.monthKey] || {};
                 const subList = sched.linkedMainSubBosses;
-                let chosenSubId = selectedMainSubBossByCard[sched.slotKey] || 'MAIN';
-                if (!selectedMainSubBossByCard[sched.slotKey] && currentUser) {
-                    const activeSub = subList.find(sb => {
-                        const sp = (((monthObj[sb.slotKey] || {}).participants) || {})[currentUser.id];
-                        return sp && !sp.optOutLocked && sp.status === '참여 중';
-                    });
-                    if (activeSub) chosenSubId = activeSub.id;
-                }
+                const chosenSubId = selectedMainSubBossByCard[sched.slotKey] || 'MAIN';
                 const encCardKey = escapeAttr(sched.slotKey);
                 const mainParts = (getSlotDataObj(sched).participants) || {};
                 const mainCnt = Object.entries(mainParts).filter(([uid, p]) => {
@@ -6138,7 +6092,6 @@
                 if (chosenSubId !== 'MAIN') {
                     const pickedSb = subList.find(sb => sb.id === chosenSubId);
                     if (pickedSb) {
-                        selectedMainSubBossByCard[sched.slotKey] = pickedSb.id;
                         activeSched = {
                             ...sched,
                             slotKey: pickedSb.slotKey,
@@ -6150,10 +6103,47 @@
                             subBossId: pickedSb.id,
                             allowLinkedDuplicate: pickedSb.allowLinkedDuplicate !== false
                         };
+                    } else {
+                        selectedMainSubBossByCard[sched.slotKey] = 'MAIN';
                     }
-                } else {
-                    selectedMainSubBossByCard[sched.slotKey] = 'MAIN';
                 }
+            }
+
+            const slotObj = getSlotDataObj(activeSched);
+            const participants = slotObj.participants || {};
+            const pList = getValidParticipantsList(activeSched);
+            pList.sort((a, b) => {
+                const tsA = Number(a.timestamp) || Number.MAX_SAFE_INTEGER;
+                const tsB = Number(b.timestamp) || Number.MAX_SAFE_INTEGER;
+                return tsA - tsB;
+            });
+
+            const isSlotClosed = sched.isOman
+                ? isOmanFloorClosed(activeSched.monthKey, activeSched.slotKey)
+                : isSlotCompletedState(activeSched, now);
+            const isAdminReopened = Boolean(slotObj.reopenedManual || slotObj.reopenedByAdmin);
+            const nextSlotOpened = isNextSlotOpenedForUser(activeSched, now);
+
+            const openBeforeMin = Number(activeSched.openBeforeMin ?? 30);
+            const diffMinutes = (now.getTime() - activeSched.time.getTime()) / (1000 * 60);
+            const assignedScore = (activeSched.customScore !== undefined ? Number(activeSched.customScore) : getScoreForBossName(activeSched.name)) + Number(activeSched.extraScore || 0);
+            const myRecord = currentUser ? participants[currentUser.id] : null;
+            const isOptOutLocked = Boolean(myRecord && myRecord.optOutLocked);
+
+            let badgeText = "오픈 대기";
+            let badgeClass = "badge-status waiting";
+            let statusDesc = "";
+            let statusColor = "#ecc94b";
+            let buttonsHtml = "";
+            let cardStateClass = "ongoing-card";
+            if (activeSched.isCustom) {
+                cardStateClass = "custom-card";
+            } else if (sched.isOman || activeSched.name.includes("오만의 탑") || activeSched.name.includes("오만")) {
+                cardStateClass = "oman-card";
+            } else if (activeSched.name.includes("공성전")) {
+                cardStateClass = "siege-card";
+            } else if (activeSched.name.includes("메인타임")) {
+                cardStateClass = "main-card";
             }
 
             const encMonth = escapeAttr(activeSched.monthKey);
@@ -6704,9 +6694,20 @@
             }
         }
 
-        function getMatchingMainSubBosses(dow, hour, titleStr) {
-            const isMainBoss = String(titleStr || '').includes('메인타임');
-            if (!isMainBoss) return [];
+        function isMainScheduleContext(dow, hour, min, titleStr) {
+            if (String(titleStr || '').includes('메인타임')) return true;
+            const hasExplicitMainFixed = Object.values(extraFixedSchedules || {}).some(ef => {
+                if (!ef || ef.isMain !== 'main') return false;
+                const efDay = String(ef.day ?? 'ALL');
+                if (efDay !== 'ALL' && parseInt(efDay, 10) !== dow) return false;
+                return parseInt(ef.hour ?? 0, 10) === hour && parseInt(ef.min ?? 0, 10) === min;
+            });
+            if (hasExplicitMainFixed) return true;
+            return mainHours.includes(hour);
+        }
+
+        function getMatchingMainSubBosses(dow, hour, titleStr, min = 0) {
+            if (!isMainScheduleContext(dow, hour, min, titleStr)) return [];
             const list = [];
             Object.entries(mainSubBossesConfig || {}).forEach(([sbKey, sb]) => {
                 if (!sb || typeof sb !== 'object') return;
@@ -7173,7 +7174,9 @@
 
         window.cancelBossSlot = async function(monthKey, slotKey) {
             if (!currentUser) return;
-            const cachedSlot = (attendanceByMonth[monthKey] || {})[slotKey] || {};
+            if (!attendanceByMonth[monthKey]) attendanceByMonth[monthKey] = {};
+            if (!attendanceByMonth[monthKey][slotKey]) attendanceByMonth[monthKey][slotKey] = {};
+            const cachedSlot = attendanceByMonth[monthKey][slotKey];
             if (cachedSlot.isClosed) {
                 alert("해당 일정은 완료되어 더 이상 참여할 수 없습니다.");
                 return;
@@ -7181,6 +7184,10 @@
             if (cachedSlot.participants && cachedSlot.participants[currentUser.id]) {
                 delete cachedSlot.participants[currentUser.id];
             }
+            if (allAttendanceCache[monthKey] && allAttendanceCache[monthKey][slotKey] && allAttendanceCache[monthKey][slotKey].participants) {
+                delete allAttendanceCache[monthKey][slotKey].participants[currentUser.id];
+            }
+            lastDashboardRenderHash = "";
             updateDashboard(true);
 
             const opObj = {
@@ -7719,6 +7726,7 @@
 
         window.selectMainSubBossTab = function(cardSlotKey, subBossId) {
             selectedMainSubBossByCard[cardSlotKey] = subBossId;
+            lastDashboardRenderHash = "";
             updateDashboard(true);
         };
 
@@ -7744,6 +7752,7 @@
             renderMainSubBossAdminList();
             populateRetroSlotOptions();
             renderTimetable();
+            lastDashboardRenderHash = "";
             updateDashboard(true);
             alert(`[${name}] 메인보탐 연계 보스(${score}점)가 추가되었습니다.`);
         };
@@ -7774,6 +7783,7 @@
             renderMainSubBossAdminList();
             populateRetroSlotOptions();
             renderTimetable();
+            lastDashboardRenderHash = "";
             updateDashboard(true);
             alert(`[${updated.name}] 설정(${updated.score}점)이 저장되었습니다.`);
         };
@@ -7786,6 +7796,7 @@
             renderMainSubBossAdminList();
             populateRetroSlotOptions();
             renderTimetable();
+            lastDashboardRenderHash = "";
             updateDashboard(true);
         };
 
@@ -11690,7 +11701,7 @@
                     sKey = defaultSharedSlotKey;
                 }
                 daySlotsMap[sKey] = `${item.hh}:${item.mm} ${item.fullTitle}`;
-                const subBosses = getMatchingMainSubBosses(dow, parseInt(item.hh, 10), item.fullTitle);
+                const subBosses = getMatchingMainSubBosses(dow, parseInt(item.hh, 10), item.fullTitle, item.efMin);
                 subBosses.forEach(sb => {
                     const sbSlotKey = `${sKey}_subboss_${sb.id}`;
                     daySlotsMap[sbSlotKey] = `${item.hh}:${item.mm} ${sb.name} (${Number(sb.score ?? 3)}점)`;
