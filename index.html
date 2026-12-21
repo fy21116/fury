@@ -2462,6 +2462,20 @@
                                 <button type="button" class="btn-sm danger" style="padding: 5px 11px; font-size: 12px;" onclick="cleanupClosedRouletteItems()">🧹 마감 완료 목록 일괄 정리</button>
                             </div>
                         </div>
+                        <div class="sub-box" style="border-color: #d69e2e; margin-bottom: 14px;">
+                            <div style="font-size: 13px; font-weight: bold; color: #fbd38d; margin-bottom: 6px;">🚫 당첨 제한 묶음 관리 (교차 신청 차단)</div>
+                            <p style="font-size: 11.5px; color: #a0aec0; margin-top: 0; margin-bottom: 10px; line-height: 1.5;">
+- 같은 묶음에 속한 아이템 중 하나라도 당첨 이력이 있으면 묶음 내 다른 아이템 신청이 제한됩니다.<br>
+- 묶음을 추가·수정·저장하면 현재 미마감 신청 내역 중 해당 당첨 이력이 있는 혈원의 신청은 자동으로 제외됩니다.
+                            </p>
+                            <div class="admin-form" style="margin-bottom: 8px;">
+                                <input type="text" id="admin-rl-grp-name" class="admin-input" placeholder="묶음명 (예: 정령의 장갑 4종)" style="width: 190px; padding: 6px 9px; font-size: 12.5px; min-height: 36px;">
+                                <input type="text" id="admin-rl-grp-items" class="admin-input" placeholder="아이템명 쉼표(,) 구분 (예: 풍령의장갑, 암령의장갑, 염령의장갑, 수령의장갑)" style="flex: 1; min-width: 240px; padding: 6px 9px; font-size: 12.5px; min-height: 36px;">
+                                <button type="button" class="btn-sm success" style="padding: 6px 12px; font-size: 12px; min-height: 36px;" onclick="addRouletteWinGroup()">묶음 추가 및 적용</button>
+                            </div>
+                            <div id="admin-rl-win-groups-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
+                        </div>
+
                         <div id="admin-roulette-items-list" style="display: flex; flex-direction: column; gap: 12px;">
                             <div style="text-align: center; color: #a0aec0; padding: 18px;">등록된 룰렛템이 없습니다.</div>
                         </div>
@@ -3721,6 +3735,14 @@
         let rouletteItemsData = {};
         let rouletteAppsData = {};
         let rouletteWinHistoryData = {};
+        const DEFAULT_ROULETTE_WIN_GROUPS = {
+            "grp_elemental_gloves": {
+                id: "grp_elemental_gloves",
+                name: "정령의 장갑 4종",
+                items: ["풍령의장갑", "암령의장갑", "염령의장갑", "수령의장갑"]
+            }
+        };
+        let rouletteWinGroupsData = JSON.parse(JSON.stringify(DEFAULT_ROULETTE_WIN_GROUPS));
         let rouletteSettingsData = { adenaRate: 0, startDt: '', endDt: '', drawDt: '' };
         let distributionsData = {};
         let distributionSheetUrl = "";
@@ -4062,6 +4084,18 @@
                 };
                 syncRouletteGlobalInputsFromState();
                 renderMemberRouletteList();
+            });
+
+            onValue(ref(db, 'settings/rouletteWinGroups'), async (snap) => {
+                if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
+                    rouletteWinGroupsData = snap.val();
+                } else {
+                    rouletteWinGroupsData = JSON.parse(JSON.stringify(DEFAULT_ROULETTE_WIN_GROUPS));
+                    await set(ref(db, 'settings/rouletteWinGroups'), rouletteWinGroupsData);
+                }
+                renderAdminRouletteWinGroups();
+                renderMemberRouletteList();
+                renderAdminRouletteManage();
             });
 
             onValue(ref(db, 'settings/rouletteWinHistory'), (snap) => {
@@ -10368,16 +10402,143 @@
             return allowed.includes(userClass || '기사');
         }
 
+        function getNormalizedGroupItemsSet(groupObj) {
+            const rawList = Array.isArray(groupObj?.items)
+                ? groupObj.items
+                : String(groupObj?.items || '').split(',');
+            return new Set(rawList.map(x => normalizeNickname(x)).filter(Boolean));
+        }
+
+        function getMatchingWinRestrictionGroups(itemName) {
+            const normTarget = normalizeNickname(itemName);
+            if (!normTarget) return [];
+            const matched = [];
+            Object.entries(rouletteWinGroupsData || {}).forEach(([gId, gObj]) => {
+                if (!gObj) return;
+                const itemSet = getNormalizedGroupItemsSet(gObj);
+                if (itemSet.has(normTarget)) {
+                    matched.push({ id: gId, name: gObj.name || gId, itemSet });
+                }
+            });
+            return matched;
+        }
+
         function hasDuplicateWinRestriction(uid, item) {
             if (!item || item.restrictDuplicate === false) return false;
             const normTarget = normalizeNickname(item.name);
-            return Object.values(rouletteWinHistoryData || {}).some(w =>
-                w &&
-                w.uid === uid &&
-                !w.unrestricted &&
-                normalizeNickname(w.itemName) === normTarget
-            );
+            if (!normTarget) return false;
+
+            const matchedGroups = getMatchingWinRestrictionGroups(item.name);
+            const allWins = Object.values(rouletteWinHistoryData || {}).filter(w => w && w.uid === uid);
+
+            // 1. 동일 아이템 중복 당첨 제한 (unrestricted 예외는 명시적 비제한 건만 통과)
+            const hasSameItemWin = allWins.some(w => {
+                if (w.unrestricted && !w.manualEntry) return false;
+                return normalizeNickname(w.itemName) === normTarget;
+            });
+            if (hasSameItemWin) return true;
+
+            // 2. 당첨 제한 묶음 교차 차단 (수기 당첨 건도 묶음 차단에 포함)
+            if (matchedGroups.length > 0) {
+                const hasGroupWin = allWins.some(w => {
+                    if (w.unrestricted && !w.manualEntry) return false;
+                    const normWon = normalizeNickname(w.itemName);
+                    return matchedGroups.some(g => g.itemSet.has(normWon));
+                });
+                if (hasGroupWin) return true;
+            }
+            return false;
         }
+
+        async function cleanAppsByWinRestrictionGroups() {
+            const keysToRemove = [];
+            for (const [appKey, app] of Object.entries(rouletteAppsData || {})) {
+                if (!app || !app.uid || !app.itemId) continue;
+                const it = rouletteItemsData[app.itemId];
+                if (!it || it.status === 'closed') continue;
+                if (hasDuplicateWinRestriction(app.uid, it)) {
+                    keysToRemove.push(appKey);
+                }
+            }
+            for (const appKey of keysToRemove) {
+                delete rouletteAppsData[appKey];
+                await remove(ref(db, `settings/rouletteApps/${appKey}`));
+            }
+        }
+
+        window.renderAdminRouletteWinGroups = function() {
+            const listEl = document.getElementById('admin-rl-win-groups-list');
+            if (!listEl) return;
+            const entries = Object.entries(rouletteWinGroupsData || {}).filter(([, g]) => Boolean(g));
+            if (entries.length === 0) {
+                listEl.innerHTML = `<div style="font-size:12px; color:#a0aec0;">등록된 당첨 제한 묶음이 없습니다.</div>`;
+                return;
+            }
+            listEl.innerHTML = entries.map(([gId, g]) => {
+                const safeId = escapeAttr(gId);
+                const itemsArr = Array.isArray(g.items) ? g.items : String(g.items || '').split(',').map(s => s.trim()).filter(Boolean);
+                const itemsStr = itemsArr.join(', ');
+                return `
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; background:#0d0918; padding:7px 9px; border-radius:6px; border:1px solid #44337a;">
+                        <input type="text" id="edit-rl-grp-name-${safeId}" class="admin-input" value="${escapeAttr(g.name || '')}" style="width:165px; padding:4px 7px; font-size:12px; min-height:32px;">
+                        <input type="text" id="edit-rl-grp-items-${safeId}" class="admin-input" value="${escapeAttr(itemsStr)}" style="flex:1; min-width:220px; padding:4px 7px; font-size:12px; min-height:32px;">
+                        <button type="button" class="btn-sm secondary" style="padding:4px 10px; font-size:11.5px; min-height:30px;" onclick="saveRouletteWinGroupEdit('${safeId}')">저장·적용</button>
+                        <button type="button" class="btn-sm danger" style="padding:4px 10px; font-size:11.5px; min-height:30px;" onclick="deleteRouletteWinGroup('${safeId}')">삭제</button>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.addRouletteWinGroup = async function() {
+            if (!isOperator(currentUser)) return;
+            const nameInp = document.getElementById('admin-rl-grp-name');
+            const itemsInp = document.getElementById('admin-rl-grp-items');
+            const name = nameInp ? nameInp.value.trim() : '';
+            const items = (itemsInp ? itemsInp.value : '').split(',').map(s => s.trim()).filter(Boolean);
+            if (!name || items.length < 2) {
+                alert("묶음명과 2개 이상의 아이템명(쉼표 구분)을 입력해 주세요.");
+                return;
+            }
+            const gId = 'grp_' + getSyncedEpochMs();
+            const obj = { id: gId, name, items };
+            rouletteWinGroupsData[gId] = obj;
+            await set(ref(db, `settings/rouletteWinGroups/${gId}`), obj);
+            if (nameInp) nameInp.value = '';
+            if (itemsInp) itemsInp.value = '';
+            await cleanAppsByWinRestrictionGroups();
+            renderAdminRouletteWinGroups();
+            renderAdminRouletteManage();
+            renderMemberRouletteList();
+        };
+
+        window.saveRouletteWinGroupEdit = async function(gId) {
+            if (!isOperator(currentUser)) return;
+            const nameEl = document.getElementById(`edit-rl-grp-name-${gId}`);
+            const itemsEl = document.getElementById(`edit-rl-grp-items-${gId}`);
+            const name = nameEl ? nameEl.value.trim() : '';
+            const items = (itemsEl ? itemsEl.value : '').split(',').map(s => s.trim()).filter(Boolean);
+            if (!name || items.length < 2) {
+                alert("묶음명과 2개 이상의 아이템명(쉼표 구분)을 입력해 주세요.");
+                return;
+            }
+            const obj = { id: gId, name, items };
+            rouletteWinGroupsData[gId] = obj;
+            await set(ref(db, `settings/rouletteWinGroups/${gId}`), obj);
+            await cleanAppsByWinRestrictionGroups();
+            renderAdminRouletteWinGroups();
+            renderAdminRouletteManage();
+            renderMemberRouletteList();
+        };
+
+        window.deleteRouletteWinGroup = async function(gId) {
+            if (!isOperator(currentUser)) return;
+            if (!confirm("해당 당첨 제한 묶음을 삭제하시겠습니까?")) return;
+            delete rouletteWinGroupsData[gId];
+            await remove(ref(db, `settings/rouletteWinGroups/${gId}`));
+            renderAdminRouletteWinGroups();
+            renderAdminRouletteManage();
+            renderMemberRouletteList();
+        };
 
         window.renderMemberRouletteList = async function() {
             if (!currentUser) return;
@@ -10835,7 +10996,7 @@
                 return;
             }
             if (hasDuplicateWinRestriction(currentUser.id, item)) {
-                alert("이미 해당 아이템에 당첨된 이력이 있어 재신청이 불가합니다.");
+                alert("이미 해당 아이템(또는 동일 당첨 제한 묶음)에 당첨된 이력이 있어 신청이 불가합니다.");
                 return;
             }
 
@@ -10919,6 +11080,7 @@
 
         window.renderAdminRouletteManage = function() {
             refreshRoulettePresetDatalist();
+            renderAdminRouletteWinGroups();
             const listEl = document.getElementById('admin-roulette-items-list');
             const histGrid = document.getElementById('admin-roulette-history-grid');
             const histDateSel = document.getElementById('admin-rl-hist-date-filter');
