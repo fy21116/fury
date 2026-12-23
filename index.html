@@ -2834,7 +2834,7 @@
 
         const _inFlightDomainFetches = new Map();
         const _domainCache = new Map();
-        const _DOMAIN_CACHE_TTL_MS = 4500;
+        const _DOMAIN_CACHE_TTL_MS = 30000;
         const _realtimeDebounceTimers = new Map();
 
         function _getRecentTwoMonthKeys() {
@@ -2895,11 +2895,22 @@
                         const { data, error } = await supabase.from("board_posts").select("*");
                         if (error) { console.error("Supabase board_posts select:", error); return {}; }
                         const out = {};
-                        (data || []).forEach(r => { out[r.id] = _boardRowToObj(r); });
+                        (data || []).forEach(r => { const obj = _boardRowToObj(r); if (obj.imageUrl && obj.imageUrl.length > 500000) { console.warn('[퓨리 트래픽] 공지 이미지가 매우 큽니다:', r.id); } out[r.id] = obj; });
                         _domainCache.set(cacheKey, { ts: Date.now(), data: out });
                         return out;
                     }
                     if (domain === "settings") {
+                        try {
+                            const ssKey = "fury_app_settings_cache_v1";
+                            const rawSs = !force && typeof sessionStorage !== "undefined" ? sessionStorage.getItem(ssKey) : null;
+                            if (rawSs) {
+                                const parsedSs = JSON.parse(rawSs);
+                                if (parsedSs && parsedSs.ts && (Date.now() - parsedSs.ts) < 45000 && parsedSs.data) {
+                                    _domainCache.set(cacheKey, { ts: parsedSs.ts, data: parsedSs.data });
+                                    return parsedSs.data;
+                                }
+                            }
+                        } catch (e) {}
                         const { data, error } = await supabase.from("app_settings").select("*");
                         if (error) { console.error("Supabase app_settings select:", error); return {}; }
                         const out = {};
@@ -3078,7 +3089,7 @@
                     return;
                 }
                 runNotify();
-            }, 1500);
+            }, 3500);
             _realtimeDebounceTimers.set(domain, timerId);
         }
 
@@ -3673,7 +3684,7 @@
         let allBonusCache = null;
         let lastAttFetchTs = 0;
         let lastBonusFetchTs = 0;
-        const READ_CACHE_TTL_MS = 30000;
+        const READ_CACHE_TTL_MS = 120000;
 
         let lastAttRecentFetchTs = 0;
         let allAttendanceFullLoaded = false;
@@ -3844,7 +3855,7 @@
             if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
             try {
                 const dataUrl = await compressImageFileToDataUrl(inputEl.files[0], 600, 0.85);
-                pendingSystemGuideImage = dataUrl;
+                _warnIfLargeMedia('참여 시스템 안내', dataUrl); pendingSystemGuideImage = dataUrl;
                 const prevBox = document.getElementById('system-guide-img-preview-box');
                 const prevImg = document.getElementById('system-guide-img-preview');
                 if (prevImg) prevImg.src = dataUrl;
@@ -3906,6 +3917,16 @@
             alert("참여 시스템 안내가 저장되었습니다.");
         };
 
+        /* 트래픽 최적화 보조: 설정 캐시 TTL 연장, 이미지 크기 가드, 자동마감 디바운스 */
+        const _FURY_OPT_CONFIG = {
+            settingsTtlMs: 30000,
+            maxImageDataUrlChars: 350000
+        };
+        function _warnIfLargeMedia(label, dataUrl) {
+            if (typeof dataUrl === 'string' && dataUrl.length > _FURY_OPT_CONFIG.maxImageDataUrlChars) {
+                console.warn(`[퓨리 트래픽 주의] ${label} 이미지 용량이 큽니다 (${Math.round(dataUrl.length / 1024)}KB). 외부 URL/스토리지 사용을 권장합니다.`);
+            }
+        }
         function attachRealtimeListeners() {
             onValue(ref(db, 'members'), (snap) => {
                 membersData = snap.val() || {};
@@ -3933,18 +3954,22 @@
                 loadRankingData();
             });
 
-            onValue(ref(db, 'settings/customSchedules'), (snap) => {
-                customSchedules = snap.val() || {};
+            // 통합 app_settings 구독 (개별 키 다중 구독으로 인한 중복 select=* 및 재렌더링 방지)
+            let _lastSettingsJson = "";
+            onValue(ref(db, 'settings'), (snap) => {
+                const s = snap.val() || {};
+                const nextJson = JSON.stringify(s);
+                if (nextJson === _lastSettingsJson) return;
+                _lastSettingsJson = nextJson;
+
+                customSchedules = s.customSchedules || {};
                 updateLootQuickDatalists();
                 renderCustomScheduleList();
                 populateRetroSlotOptions();
                 renderTimetable();
-                updateDashboard();
-            });
 
-            onValue(ref(db, 'settings/omanConfig'), async (snap) => {
-                if (snap.exists() && snap.val() !== null) {
-                    const raw = snap.val();
+                if (s.omanConfig && typeof s.omanConfig === 'object') {
+                    const raw = s.omanConfig;
                     omanConfig = {
                         enabled: raw.enabled !== false,
                         day: String(raw.day ?? 'ALL'),
@@ -3955,168 +3980,68 @@
                             ? raw.floors
                             : (raw.floors && typeof raw.floors === 'object' ? Object.values(raw.floors) : DEFAULT_OMAN_CONFIG.floors)
                     };
-                } else {
-                    omanConfig = JSON.parse(JSON.stringify(DEFAULT_OMAN_CONFIG));
-                    await set(ref(db, 'settings/omanConfig'), omanConfig);
+                    renderOmanAdminPanel();
                 }
-                renderOmanAdminPanel();
-                populateRetroSlotOptions();
-                renderTimetable();
-                updateDashboard(true);
-            });
 
-            onValue(ref(db, 'settings/mainSubBosses'), (snap) => {
-                mainSubBossesConfig = (snap.exists() && snap.val() && typeof snap.val() === 'object') ? snap.val() : {};
+                mainSubBossesConfig = (s.mainSubBosses && typeof s.mainSubBosses === 'object') ? s.mainSubBosses : {};
                 renderMainSubBossAdminList();
-                populateRetroSlotOptions();
-                renderTimetable();
-                updateDashboard(true);
-            });
 
-            onValue(ref(db, 'settings/fixedSchedules'), async (snap) => {
-                let rawVal = snap.val() || {};
-                const initFlagSnap = await get(ref(db, 'settings/fixedSchedulesInitialized'));
-                const isInitialized = initFlagSnap.exists() && initFlagSnap.val() === true;
-                const hasBase = Object.keys(rawVal).some(k => k.startsWith('base_'));
-                if (!hasBase && !isInitialized) {
-                    const baseDefaults = createInitialFixedSchedules();
-                    rawVal = { ...baseDefaults, ...rawVal };
-                    await set(ref(db, 'settings/fixedSchedules'), rawVal);
-                    await set(ref(db, 'settings/fixedSchedulesInitialized'), true);
+                if (s.fixedSchedules && typeof s.fixedSchedules === 'object') {
+                    extraFixedSchedules = s.fixedSchedules;
+                    renderFixedScheduleList();
                 }
-                extraFixedSchedules = rawVal;
-                updateLootQuickDatalists();
-                renderFixedScheduleList();
-                populateRetroSlotOptions();
-                renderTimetable();
-                updateDashboard();
-            });
 
-            onValue(ref(db, 'settings/bossImages'), async (snap) => {
-                if (snap.exists() && snap.val() !== null) {
-                    bossImagesConfig = normalizeKeyValueMap(snap.val());
-                } else {
-                    const initSnap = await get(ref(db, 'settings/bossImagesInitialized'));
-                    if (!initSnap.exists() || initSnap.val() !== true) {
-                        bossImagesConfig = { ...DEFAULT_BOSS_IMAGES };
-                        await set(ref(db, 'settings/bossImages'), serializeKeyValueMap(bossImagesConfig));
-                        await set(ref(db, 'settings/bossImagesInitialized'), true);
-                    } else {
-                        bossImagesConfig = {};
-                    }
+                if (s.bossImages && typeof s.bossImages === 'object') {
+                    bossImagesConfig = normalizeKeyValueMap(s.bossImages);
+                    renderBossImageMappingList();
                 }
-                renderBossImageMappingList();
-                updateDashboard();
-            });
 
-            onValue(ref(db, 'settings/bossScores'), async (snap) => {
-                if (snap.exists() && snap.val() !== null) {
-                    bossScoresConfig = normalizeKeyValueMap(snap.val());
-                } else {
-                    const initSnap = await get(ref(db, 'settings/bossScoresInitialized'));
-                    if (!initSnap.exists() || initSnap.val() !== true) {
-                        bossScoresConfig = { ...DEFAULT_BOSS_SCORES };
-                        await set(ref(db, 'settings/bossScores'), serializeKeyValueMap(bossScoresConfig));
-                        await set(ref(db, 'settings/bossScoresInitialized'), true);
-                    } else {
-                        bossScoresConfig = {};
-                    }
+                if (s.bossScores && typeof s.bossScores === 'object') {
+                    bossScoresConfig = normalizeKeyValueMap(s.bossScores);
+                    renderBossScoreSettingsList();
                 }
-                renderBossScoreSettingsList();
-                renderTimetable();
-                updateDashboard();
-                loadRankingData();
-            });
 
-            onValue(ref(db, 'settings/systemGuide'), (snap) => {
-                if (snap.exists() && snap.val() !== null) {
-                    systemGuideText = String(snap.val());
-                } else {
-                    systemGuideText = DEFAULT_SYSTEM_GUIDE;
-                }
+                systemGuideText = (s.systemGuide !== undefined && s.systemGuide !== null) ? String(s.systemGuide) : DEFAULT_SYSTEM_GUIDE;
+                systemGuideImage = (s.systemGuideImage !== undefined && s.systemGuideImage !== null) ? String(s.systemGuideImage) : "";
                 renderSystemGuide();
-            });
 
-            onValue(ref(db, 'settings/systemGuideImage'), (snap) => {
-                systemGuideImage = (snap.exists() && snap.val() !== null) ? String(snap.val()) : "";
-                renderSystemGuide();
-            });
+                if (s.notice !== undefined) {
+                    currentNoticeTextHandler(s.notice || {});
+                }
 
-            onValue(ref(db, 'items'), (snap) => {
-                renderItemList(snap.val() || {});
-            });
-
-            onValue(ref(db, 'settings/notice'), (snap) => {
-                const val = snap.val() || {};
-                currentNoticeTextHandler(val);
-            });
-
-            onValue(ref(db, 'nickname_history'), (snap) => {
-                nicknameHistoryData = snap.val() || {};
-                renderNicknameHistoryList();
-            });
-
-            onValue(ref(db, 'board_posts'), (snap) => {
-                boardPostsData = snap.val() || {};
-                updateBoardNewBadge();
-                renderBoardTab();
-            });
-
-            onValue(ref(db, 'settings/rouletteItems'), (snap) => {
-                rouletteItemsData = snap.val() || {};
-                renderMemberRouletteList();
-                renderAdminRouletteManage();
-            });
-
-            onValue(ref(db, 'settings/rouletteApps'), (snap) => {
-                rouletteAppsData = snap.val() || {};
-                renderMemberRouletteList();
-                renderAdminRouletteManage();
-            });
-
-            onValue(ref(db, 'settings/rouletteConfig'), (snap) => {
-                const val = snap.val() || {};
+                rouletteItemsData = s.rouletteItems || {};
+                rouletteAppsData = s.rouletteApps || {};
+                const rlCfg = s.rouletteConfig || {};
                 rouletteSettingsData = {
-                    adenaRate: Number(val.adenaRate) || 0,
-                    startDt: val.startDt || '',
-                    endDt: val.endDt || '',
-                    drawDt: val.drawDt || ''
+                    adenaRate: Number(rlCfg.adenaRate) || 0,
+                    startDt: rlCfg.startDt || '',
+                    endDt: rlCfg.endDt || '',
+                    drawDt: rlCfg.drawDt || ''
                 };
                 syncRouletteGlobalInputsFromState();
-                renderMemberRouletteList();
-            });
 
-            onValue(ref(db, 'settings/rouletteWinGroups'), async (snap) => {
-                if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
-                    rouletteWinGroupsData = snap.val();
-                } else {
-                    rouletteWinGroupsData = JSON.parse(JSON.stringify(DEFAULT_ROULETTE_WIN_GROUPS));
-                    await set(ref(db, 'settings/rouletteWinGroups'), rouletteWinGroupsData);
+                if (s.rouletteWinGroups && typeof s.rouletteWinGroups === 'object') {
+                    rouletteWinGroupsData = s.rouletteWinGroups;
+                    renderAdminRouletteWinGroups();
                 }
-                renderAdminRouletteWinGroups();
-                renderMemberRouletteList();
-                renderAdminRouletteManage();
-            });
 
-            onValue(ref(db, 'settings/rouletteWinHistory'), (snap) => {
-                rouletteWinHistoryData = snap.val() || {};
-                renderMemberRouletteList();
-                renderAdminRouletteManage();
-                renderAdminMemberScoresTab();
-                loadMyActivityData();
-            });
-
-            onValue(ref(db, 'settings/distributions'), (snap) => {
-                distributionsData = snap.val() || {};
-                loadDistributionTab();
-            });
-
-            onValue(ref(db, 'settings/distributionSheetUrl'), (snap) => {
-                distributionSheetUrl = (snap.exists() && snap.val() !== null) ? String(snap.val()).trim() : "";
+                rouletteWinHistoryData = s.rouletteWinHistory || {};
+                distributionsData = s.distributions || {};
+                distributionSheetUrl = (s.distributionSheetUrl !== undefined && s.distributionSheetUrl !== null)
+                    ? String(s.distributionSheetUrl).trim()
+                    : "";
                 const urlInp = document.getElementById('dist-sheet-url-input');
                 if (urlInp && document.activeElement !== urlInp) {
                     urlInp.value = distributionSheetUrl;
                 }
+
+                renderMemberRouletteList();
+                renderAdminRouletteManage();
+                renderAdminMemberScoresTab();
+                loadMyActivityData();
+                loadDistributionTab();
+                updateDashboard(true);
+                loadRankingData();
             });
         }
 
@@ -4147,7 +4072,7 @@
                     get(ref(db, 'board_posts')),
                     get(ref(db, 'settings/systemGuide')),
                     get(ref(db, 'settings/systemGuideImage')),
-                    get(ref(db, 'attendance'))
+                    get(ref(db, 'attendance/' + getCurrentMonthKey()))
                 ]);
                 if (mSnap.exists()) membersData = mSnap.val() || {};
                 if (cSnap.exists()) customSchedules = cSnap.val() || {};
@@ -4712,7 +4637,7 @@
             if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
             try {
                 const dataUrl = await compressImageFileToDataUrl(inputEl.files[0], 900, 0.85);
-                pendingBoardPostImage = dataUrl;
+                _warnIfLargeMedia('공지사항', dataUrl); pendingBoardPostImage = dataUrl;
                 const prevBox = document.getElementById('board-post-img-preview-box');
                 const prevImg = document.getElementById('board-post-img-preview');
                 if (prevImg) prevImg.src = dataUrl;
@@ -5931,7 +5856,7 @@
 
         function checkAndAutoCompletePastSlots(now) {
             const nowMs = Date.now();
-            if (_isAutoCompleteRunning || (nowMs - _lastAutoCompleteCheckMs) < 5000) return;
+            if (_isAutoCompleteRunning || (nowMs - _lastAutoCompleteCheckMs) < 60000) return;
             _lastAutoCompleteCheckMs = nowMs;
             const kpNow = getKSTParts(now.getTime());
             const yestYmd = shiftKSTYMD(kpNow.year, kpNow.month, kpNow.day, -1);
